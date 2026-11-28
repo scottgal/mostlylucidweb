@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learning to Learn · Relevance</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    main { max-width: 880px; padding: 12px; }
+    .visual-card { padding: 18px; }
+    .controls { display: flex; gap: 14px; flex-wrap: wrap; margin: 14px 0; }
+    .controls label { flex: 1 1 105px; }
+    .controls select { padding: 6px; }
+    canvas { display: block; width: 100%; height: 220px; background: var(--soft); border-radius: 6px; }
+    #legend, #values { padding: 0; margin: 10px 0; line-height: 1.6; }
+    #legend span { border-left: 4px solid; padding-left: 5px; }
+    #values { color: var(--ink); }
+    h1 { font-size: 30px; margin: 0; letter-spacing: -.5px; }
+    .controls output { float: none; margin-left: .25em; }
+    @media (max-width: 430px) { .visual-card { padding: 12px; } canvas { height: 185px; } }
+  </style>
+  <script src="learning.js" type="module"></script>
+</head>
+<body>
+<main>
+  <section class="visual-card" aria-labelledby="title">
+    <h1 id="title">Learning to Learn</h1>
+    <div class="controls">
+      <label>View
+        <select id="mode"><option value="estimate">Moving estimate</option><option value="weights">Signal weights</option></select>
+      </label>
+      <label>Scenario
+        <select id="scene"><option value="steady">Steady target</option><option value="step">Step change</option><option value="drift">Drift</option></select>
+      </label>
+      <label id="gain-control">Gain <output id="gain-value" for="gain"></output>
+        <input id="gain" type="range" min=".01" max="2.05" step=".01" value=".15">
+      </label>
+      <label id="delay-control" hidden>Feedback delay <output id="delay-value" for="delay"></output>
+        <input id="delay" type="range" min="0" max="25" value="6">
+      </label>
+      <label id="window-control" hidden>Evaluation window <output id="window-value" for="window"></output>
+        <input id="window" type="range" min="2" max="40" value="12">
+      </label>
+    </div>
+    <p id="caption" class="muted"></p>
+    <canvas id="chart" role="img" aria-label="Simulation time series" aria-describedby="caption legend values"></canvas>
+    <div id="legend" class="legend"></div>
+    <label>Replay step <output id="step-value" for="step"></output>
+      <input id="step" type="range" min="1" max="120" value="120">
+    </label>
+    <p id="values" class="muted" aria-live="polite"></p>
+  </section>
+</main>
+</body>
+</html>
