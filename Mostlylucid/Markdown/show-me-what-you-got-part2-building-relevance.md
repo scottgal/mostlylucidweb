@@ -2,11 +2,11 @@
 
 In [Part 1](/blog/show-me-what-you-got-streaming-recommendations), we looked at how to characterise an entity. We chose observations, encoded the relationships we cared about, and used vectors and centroids to summarise what we had seen. That entity could be a shopper, a service or a device.
 
-Now we can ask the next question: **given what we know about this entity, what should we recommend?**
+A shopper has spent ten minutes comparing walking boots under £100. Their next click is on a £160 pair. How far should that one click move the list?
 
 The optional [Part 1.5: Vectorise Anything With Decision Models](/blog/show-me-what-you-got-part1-5-questions-as-coordinates) explains how decision models turn questions about text, images and sound into explicit semantic coordinates. The retrieval ideas here apply to those characterisations as well as measured features.
 
-A shopper has compared walking boots around £100. We have a catalogue of available products. How do we turn that characterisation into a useful list? How do we respect their budget, combine price with other signals, and react when their behaviour changes?
+The catalogue gives us something to rank. We still have to decide how price, stated budget and the latest click affect what can appear and where it goes.
 
 We will follow those questions through a working C# relevance engine. The interesting calculations are small enough to inspect. We can work out what they do, run the examples, and see where their usefulness ends.
 
@@ -480,4 +480,4 @@ The next boundary is outcome prediction:
 var prediction = await relevance.PredictAsync(sessionId);
 ```
 
-[Part 3: Predict](/blog/show-me-what-you-got-part3-predict) explains how the engine learns from actual endpoints, uses timestamped movement, and forecasts fresh users' destinations. RRF has told us which candidates rank well; the predictor will tell us what tends to happen along the journey. Part 4 will test whether an intervention changes that result.
+[Part 3: Predict](/blog/show-me-what-you-got-part3-predict) explains how the engine learns from actual endpoints, uses timestamped movement, and forecasts fresh users' destinations. We can now say which boots best fit the browsing so far. Can we tell whether this shopper is about to buy anything?

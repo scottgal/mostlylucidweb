@@ -2,7 +2,7 @@
 
 In [Part 2](/blog/show-me-what-you-got-part2-building-relevance), we turned an entity's characterisation into recommendations. We could watch a session change, find eligible products, and explain which representations contributed to the ranking.
 
-Now we want to use that history to answer a more useful business question: **where is this journey heading, and where might a change help?**
+A good list can turn up in a session that's going nowhere. To spot that, we need to compare how this visit is unfolding with visits whose endings we already know.
 
 A retailer might want to recognise a faltering purchase journey; a systems administrator might want to spot a service approaching failure. We make part of that judgement explicit: record the journey, observe its endpoint, learn the relationship, then estimate what is likely to happen for the next journey.
 
@@ -680,4 +680,4 @@ What is likely to happen along this journey?
 What changes when we apply this intervention?
 ```
 
-The series progresses from understanding the data, through understanding the behaviour, to testing how we can change the outcome. The predictions give us the baseline for that experiment.
+Say the forecast tells us the shopper will probably leave. Would an email bring them back? We'd need to send it to some shoppers and see what happened to the others. [Part 4](/blog/show-me-what-you-got-part4-mind-control)

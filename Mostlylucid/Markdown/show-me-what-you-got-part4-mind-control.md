@@ -8,7 +8,7 @@ These systems can help someone find a suitable product or understand a choice. T
 
 Our examples will keep that objective visible. A retailer might want profitable purchases without unwanted contact. A service operator might want recovery without rejecting all the useful traffic. A higher number on one dashboard is not enough to describe either result.
 
-In [Part 3](/blog/show-me-what-you-got-part3-predict), we characterised a journey and estimated where it was heading. Now we want to introduce a change, observe the response and use that experience when choosing the next change. Before we get to adaptive intervention models, there is a familiar place to begin: audience segmentation and experiments.
+[Part 3](/blog/show-me-what-you-got-part3-predict) left us with a shopper likely to leave. If they come back after an email, how do we know the email did anything? Start with two comparable groups and send it to one.
 
 <datetime class="hidden">2026-10-25T08:00</datetime>
 <!-- category -- AI,Architecture,Machine Learning,Recommendations,Behavioural Inference,C#,Experimentation -->
@@ -447,4 +447,4 @@ The asteroid picture keeps the purpose clear: we observe a course, try a nudge a
 The [working email lab](https://github.com/scottgal/mostlylucidweb/tree/main/Mostlylucid.Relevance.Demo) lets us inspect those stages. Its [sample README](https://github.com/scottgal/mostlylucidweb/tree/main/samples/RelevanceLearning) contains the run commands, model-host configuration and source map. The article's examples come from that code; the code is there to make the model and its evidence inspectable.
 
 
-[Part 5: Please Change This](/blog/show-me-what-you-got-part5-please-change-this) turns the shared machinery into a compact, adaptable framework, with SQLite-owned vector search, independent entity domains, sharding and a Native AOT path.
+[Part 5: Please Change This](/blog/show-me-what-you-got-part5-please-change-this) takes the code we needed for the shop and the intervention lab and puts it in a package. How much of it can we take with us when the application changes?

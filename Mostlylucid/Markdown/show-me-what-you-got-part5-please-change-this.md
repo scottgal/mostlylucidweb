@@ -4,7 +4,7 @@
 
 In [Part 4](/blog/show-me-what-you-got-part4-mind-control), the recommendation became an intervention. We characterised a proposed change, applied it under an experiment and learned from the observed response. An email could be a candidate in the same way that a product was a candidate in Part 2. A service incident could supply a behavioural trajectory in the same way that a shopping session did in Part 3.
 
-The domain kept changing. The mathematical jobs were remarkably consistent: represent observations, accumulate evidence, find relevant neighbours, estimate outcomes and choose among permitted actions.
+I wanted to see how much code the shop and the email lab could actually share. The shop knows what a boot is. The email lab knows when a message was sent. Both need somewhere to keep observations and a way to compare what happened afterwards.
 
 This part turns that shared machinery into a small framework: **Mostlylucid.Relevance**. It runs in the application's process, keeps its state in SQLite and can handle several recommendation domains at once. An optional native package gives SQLite an HNSW vector index. Its store boundary remains replaceable, so a PostgreSQL implementation can preserve the same application-facing operations.
 
@@ -363,3 +363,5 @@ For a vector recommender, start with `ForVectors`, save candidates and interacti
 Customisation begins with configuration: different axes, event weights, placements, eligibility rules and objectives. New converters, predictors or stores are extension points when the application needs them. The supplied SQLite provider, built-in representations and statistical learners remain a working starting point.
 
 “Please change this” is an invitation to adapt a useful package to your domain. It is not a request to finish the package before you can use it.
+
+[Part 6: Recursive Self-Improvement from the Ground Up](/blog/show-me-what-you-got-part6-learning-to-learn) takes one setting I'd normally leave in configuration and asks what happens if we let the system try changing it.
