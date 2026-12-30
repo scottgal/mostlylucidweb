@@ -1,3 +1,3 @@
-**Good software starts with a conversation.** Available for engineering, architecture & consulting.
+**I'm looking for remote freelance contracts.**
 
-[My résumés & lucidRESUME →](/resumes)
+[View my résumés →](/resumes)

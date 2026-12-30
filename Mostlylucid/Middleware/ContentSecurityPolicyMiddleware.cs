@@ -30,13 +30,15 @@ public class ContentSecurityPolicyMiddleware
     {
         var analytics = string.IsNullOrEmpty(umamiHost) ? "" : $" https://{umamiHost}";
         var google = login ? " https://accounts.google.com" : "";
+        // HTMX can load the project sidebar into any public page.
+        var imageHost = login ? google : " https://img.shields.io";
         var directives = new List<string>
         {
             "default-src 'self'",
             // Alpine expressions still need eval on the public site.
             $"script-src 'self' 'unsafe-inline'{(login ? "" : " 'unsafe-eval'")}{analytics}{google}",
             $"style-src 'self' 'unsafe-inline'{google}",
-            $"img-src 'self' data: blob:{google}",
+            $"img-src 'self' data: blob:{imageHost}",
             "font-src 'self' data:",
             $"connect-src 'self'{analytics}{google}",
             $"frame-src 'self'{google}",

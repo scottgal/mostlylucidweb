@@ -3,8 +3,8 @@ Editable site areas
 These files are page fragments, not blog posts. They are never imported, translated,
 or indexed. All paths below are relative to Mostlylucid/Markdown/site/.
 
-  resume-callout.md   Slim callout ABOVE the header on every page. The first paragraph
-                      is the message; the second contains the destination link.
+  resume-callout.md   Availability notice below the heading on every blog post.
+                      Put the message in the first paragraph and the link in the second.
                       Empty the file to hide the callout.
   home-intro.md       Home page introduction. Use one # heading, then short paragraphs.
                       Delete it to use the built-in introduction.

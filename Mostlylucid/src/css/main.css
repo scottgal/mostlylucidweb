@@ -780,14 +780,14 @@ span.broken-link::before {
     --site-accent: #6ad8cc;
 }
 body { background: var(--site-ground); color: var(--site-ink); }
-body > .container, #header, .resume-callout .container { max-width: 1200px; }
+body > .container, #header { max-width: 1200px; }
 #contentcontainer { padding-top: .75rem; padding-bottom: 1.5rem; }
 a, button, input, select, summary { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid var(--site-accent); outline-offset: 4px; }
 .skip-link { position: fixed; top: -100px; left: 1rem; z-index: 100; padding: .8rem 1rem; background: var(--site-paper); }
 .skip-link:focus { top: 1rem; }
-.resume-callout { background: #103c45; color: #e7f6f4; font-size: .78rem; }
-.editable-callout { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: .7rem; padding-bottom: .7rem; }
+.resume-callout { margin-top: 1rem; background: #103c45; color: #e7f6f4; border-radius: .5rem; font-size: .9375rem; }
+.editable-callout { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; padding: .75rem 1rem; }
 .editable-callout p { margin: 0; }
 .editable-callout strong { color: white; font-weight: 650; }
 .editable-callout a { display: inline-flex; white-space: nowrap; color: #b4f2df; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
@@ -896,7 +896,6 @@ a, button, input, select, summary { -webkit-tap-highlight-color: transparent; }
     [data-blog-filters] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
-    .editable-callout { align-items: flex-start; flex-direction: column; gap: .4rem; font-size: .72rem; }
     #contentcontainer { padding-top: 1rem; }
     .home-intro { padding: .2rem 0 1rem; }
     .home-intro > div:last-child { flex-direction: row; align-items: flex-start; gap: .8rem; }
