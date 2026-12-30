@@ -1147,6 +1147,7 @@ body.article-mode:has(#figure.dark){background:#0c1628}
 #fextra .dagCanvas g:focus-visible rect{stroke:var(--fg);stroke-width:3}
 #fextra .plotReading{font-variant-numeric:tabular-nums;line-height:1.7;margin-top:12px;color:var(--fg);overflow-wrap:anywhere}
 #fextra .weightTable{display:grid;grid-template-columns:minmax(60px,1fr) 2fr 2fr;gap:3px 7px;align-items:center}
+#fextra .genreAxis span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:clamp(9px,2.4vw,12px);justify-self:center;line-height:1}
 #fextra .weightBand{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:1px}
 #fextra .weightTable button{padding:0;border:0;border-radius:2px;min-width:0;height:26px;font-size:12px;overflow:hidden;text-overflow:ellipsis}
 #fextra button:focus-visible{outline:2px solid var(--fg);outline-offset:1px;z-index:2}
@@ -1157,6 +1158,13 @@ body.article-mode:has(#figure.dark){background:#0c1628}
 #fextra .responses button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 3px 0 var(--accent);color:var(--fg);background:var(--bg)}
 #fextra .responses i{display:block;height:11px;border-radius:2px;background:var(--accent)}
 #figure .dimensionTest{border-top:1px solid var(--line);padding-top:10px;margin-top:12px;display:grid;gap:5px}
+#figure #faxes{margin:8px 0}
+#figure #faxes[hidden],#figure #ftrail[hidden],#figure #fsize[hidden],#figure #fopen[hidden]{display:none}
+#figure #faxes label{display:flex;align-items:center;gap:3px;min-width:0;flex:1 1 85px}
+#figure #faxes select{flex:1;max-width:160px;padding:5px 2px}
+#figure #faxes small{color:var(--soft)}
+#figure .agreement{padding-bottom:12px;position:relative;font-weight:600}
+#figure .agreement:after{content:'';position:absolute;inset:auto 0 0;height:7px;border-radius:6px;background:linear-gradient(to right,#0ba99d var(--kept),#f68636 var(--kept))}
 #figure .dimensionTest input{width:100%;accent-color:var(--accent)}
 #figure .neighbours{display:grid;gap:6px}
 #figure .neighbours strong{color:var(--fg)}
@@ -1254,7 +1262,8 @@ var BobaDagre;(()=>{"use strict";const e={d:(t,n)=>{for(var r in n)e.o(n,r)&&!e.
 <div class="frow"><strong id="ftitle"></strong>
 <select id="fview" aria-label="Diagram or projection"></select><select id="fsize" aria-label="Size by property" hidden></select>
 <button id="freset" title="Reset rotation and selection">Reset</button><a id="fopen" target="_blank" rel="noopener">Edit ↗</a></div>
-<div class="frow" id="ftools"><span id="faxis"></span><button id="flabels">Labels</button></div>
+<div class="frow" id="faxes" hidden></div>
+<div class="frow" id="ftools"><span id="faxis"></span><button id="ftrail" aria-pressed="true" hidden>Trail</button><button id="flabels">Labels</button></div>
 <div id="fextra" hidden></div>
 <div id="ferror" role="alert"></div>
 <svg id="fplot" role="group" aria-label="Choose an entity to inspect its properties"></svg>
@@ -1509,14 +1518,15 @@ const BobaDefinition=(()=>{
    }));
    return {full:others.sort((a,b)=>b.cosine-a.cosine),projected:[...others].sort((a,b)=>a.distance-b.distance)}
   }
-  function agreement(frame,keep){
+  function retainedIds(frame,keep){
    // Compare sets of closest IDs within tolerance so ties are independent of row order.
    return frames[frame].filter(p=>{
     const {full,projected}=neighbours(frame,p.id,keep);
     return projected.some(q=>q.distance<=projected[0].distance+1e-10&&q.cosine>=full[0].cosine-1e-10)
-   }).length
+   }).map(p=>p.id)
   }
-  return {frames,fraction,radius,neighbours,columns,retained,agreement}
+  const agreement=(frame,keep)=>retainedIds(frame,keep).length;
+  return {frames,fraction,radius,neighbours,columns,retained,agreement,retainedIds}
  }
  function trace(model,id,outputs){
   const nodes=new Set([id]),edges=new Set();
@@ -1831,6 +1841,13 @@ function showBobaPlot(root, model, plot, focus){
   list.style.setProperty('--cols',columns);
   const names=typeof opts.dimensions==='string'?opts.dimensions.split(' '):[];
   add(list,'span',opts.label||'Word');add(list,'strong',opts.left||'Before');add(list,'strong',opts.right||'After');
+  if(names.length===columns){
+   add(list,'span','');
+   for(let half=0;half<2;half++){
+    const headings=add(list,'div',null,'weightBand genreAxis');
+    for(const name of names)add(headings,'span',name)
+   }
+  }
   const buttons=[];
   const inspect=(e,i)=>{
    buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.row===e.id)));
@@ -1846,15 +1863,17 @@ function showBobaPlot(root, model, plot, focus){
     const band=add(list,'div',null,'weightBand');
     for(const i of keys){
      const v=e.properties[prefix+i],cell=add(band,'button');
-     cell.title=e.name+' · '+(prefix===before?'before':'after')+' · '+i+' · '+v;
+     cell.title=e.name+' · '+(prefix===before?opts.left||'before':opts.right||'after')+' · '+(names[i-1]||i)+' · '+v;
      cell.setAttribute('aria-label',cell.title);
      cell.style.background='color-mix(in srgb, '+(v<0?'#e1703d':'#008f92')+' '+(100*Math.abs(v)/max)+'%, var(--bg))';
      cell.onclick=()=>inspect(e,i)
     }
    }
   }
-  add(stage,'p',names.length?names.join(' · '):'Orange = negative · neutral = zero · teal = positive. Both scales run from −'+max+' to '+max+'.');
-  inspect(rows.find(e=>e.id===focus)||rows[0],1)
+  if(!names.length)add(stage,'p','Orange = negative · neutral = zero · teal = positive. Both scales run from −'+max+' to '+max+'.');
+  const first=rows.find(e=>e.id===focus)||rows[0];
+  const change=i=>Math.abs(first.properties[before+i]-first.properties[after+i]);
+  inspect(first,names.length?keys.reduce((a,b)=>change(a)>=change(b)?a:b):1)
  }else{
   const {width,prefix,filters,initial=0}=opts;
   const count=rows.length-width+1;
@@ -1911,9 +1930,57 @@ function startFigure(model,token){
  let timer,animation,drag=null,moving=false,projection=null,range=[],visible=list;
  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const nodesById=new Map();
+ const trail=$('ftrail');
+ const axisRow=$('faxes');
+ let customAxes=null;
+ function axesPicker(fields,defaults,dated,apply){
+  axisRow.hidden=false;
+  axisRow.replaceChildren();
+  const choices=fields.map((name,i)=>[String(i),name]);
+  if(dated){
+   choices.push(...fields.map((name,i)=>['d'+i,'Δ '+name]));
+   choices.push(['time','Time'])
+  }
+  const automatic=!defaults;
+  const base=automatic?['pc1','pc2','pc3']:defaults.map(name=>String(fields.indexOf(name)));
+  const selected=customAxes||base;
+  const selects=[];
+  for(let j=0;j<3;j++){
+   const input=element('select','');
+   input.setAttribute('aria-label','XYZ'[j]+' axis');
+   if(automatic)input.add(new Option('PC '+(j+1),base[j]));
+   for(const [key,name] of choices)input.add(new Option(name,key));
+   input.value=selected[j];
+   const label=element('label','XYZ'[j]+' ');
+   label.append(input);axisRow.append(label);selects.push(input);
+   input.onchange=()=>{
+    const axes=selected.slice(),other=axes.indexOf(input.value);
+    if(other>=0)axes[other]=selected[j].startsWith('pc')?base[other]:axes[j];
+    axes[j]=input.value;
+    customAxes=axes.every((x,i)=>x===base[i])?null:axes;
+    apply()
+   }
+  }
+  const reset=element('button',automatic?'Auto · PCA':'Default axes');
+  reset.onclick=()=>{customAxes=null;apply()};axisRow.append(reset);
+  if(dated)axisRow.append(element('small','Δ = change since the first observation'));
+  return selects.map(el=>el.selectedOptions[0].textContent)
+ }
+ function fixedRanges(frames){
+  const ranges=[[Infinity,-Infinity],[Infinity,-Infinity],[Infinity,-Infinity]];
+  for(const frame of frames)for(const p of frame.points)p.vector.slice(0,3).forEach((v,i)=>{
+   ranges[i][0]=Math.min(ranges[i][0],v);ranges[i][1]=Math.max(ranges[i][1],v)
+  });
+  return ranges
+ }
+ function observedValue(code,fields,id,j){
+  if(code==='time')return (Date.parse(model.snapshots[j].time)-Date.parse(model.snapshots[0].time))/86400000;
+  const change=code.startsWith('d'),name=fields[Number(change?code.slice(1):code)];
+  return at(j).get(id)[name]-(change?at(0).get(id)[name]:0)
+ }
+ trail.onclick=()=>{trail.ariaPressed=String(trail.ariaPressed!=='true');render()};
 
  let sizeField=settings.size||'',sizeRange=[];
- $('fsize').onchange=()=>{sizeField=$('fsize').value;changeView()};
  const observations=new Map();
  function at(i){
   if(!observations.has(i))observations.set(i,BobaDefinition.state(model,i));
@@ -1938,7 +2005,7 @@ function startFigure(model,token){
   return shape(parent,'text',{x,y,'font-size':size,'font-weight':bold,'text-anchor':'middle',fill,'paint-order':'stroke',stroke:'var(--bg)','stroke-width':3,'stroke-linejoin':'round'},value)
  }
  function clip(s,n){return s.length>n?s.slice(0,n-1)+'…':s}
- function coords(e,i,flat,w,h){
+ function coords(e,i,flat,w,h,step=position){
   const level=levels.get(e.id),col=layersById[level],n=col.indexOf(e);
   const radial=cyclic||layersById.length===1;
   const phi=2*Math.PI*i/visible.length;
@@ -1952,14 +2019,14 @@ function startFigure(model,token){
    return {x:w/2+dx*(w/2-Math.min(78,w/5)),y:h/2+dy*(h/2-49),z:0}
   }
   if(projection){
-   const a=Math.floor(position),b=Math.ceil(position);
-   [x,y,z]=range.map(([lo,hi],j)=>hi===lo?0:2*(mix(projection.frames[a].points[i].vector[j],projection.frames[b].points[i].vector[j],position-a)-lo)/(hi-lo)-1);
+   const a=Math.floor(step),b=Math.ceil(step);
+   [x,y,z]=range.map(([lo,hi],j)=>hi===lo?0:2*(mix(projection.frames[a].points[i].vector[j],projection.frames[b].points[i].vector[j],step-a)-lo)/(hi-lo)-1);
    y=-y
   }
   const X=x*Math.cos(angle)+z*Math.sin(angle),Z=z*Math.cos(angle)-x*Math.sin(angle);
   const Y=y*Math.cos(tilt)-Z*Math.sin(tilt),depth=Z*Math.cos(tilt)+y*Math.sin(tilt);
   if(latent){
-   const unit=Math.min(w-88,h-78)/2;
+   const unit=Math.min(w-88,h-78)/(customAxes?3.4:2);
    return {x:w/2+X*unit,y:h/2+Y*unit,z:depth}
   }
   const scale=1/(1-depth*.075);
@@ -1990,9 +2057,19 @@ function startFigure(model,token){
   if(latent){
    describeEmbedding();
    const a=nodesById.get(selectedId);
-   for(const [index,match] of latent.ranks.entries()){
+   const fuzzy=latent.minimum!=null&&!customAxes;
+   if(fuzzy){
+    const unit=Math.min(w-88,h-78)/2;
+    const radius=unit*Math.sqrt((1-latent.minimum)/2)/latent.space.radius;
+    const haze=shape(defs,'radialGradient',{id:'affinity'});
+    for(const [offset,alpha] of [[0,.4],[.8,.15],[1,0]])shape(haze,'stop',{offset,'stop-color':'var(--accent)','stop-opacity':alpha});
+    for(const p of [a,...latent.ranks.map(r=>nodesById.get(r.id))]){
+     shape(svg,'circle',{cx:p.x,cy:p.y,r:radius,fill:'url(#affinity)','data-affinity':p.e.id})
+    }
+   }
+   for(const [index,match] of (latent.kept?[]:latent.ranks).entries()){
     const b=nodesById.get(match.id);
-    shape(svg,'line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'var(--accent)','stroke-width':index?1.6:2.6,'stroke-dasharray':index?'4 4':'none'})
+    shape(svg,'line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'var(--accent)',opacity:fuzzy?match.cosine:1,'stroke-width':fuzzy?3*match.cosine:index?1.6:2.6,'stroke-dasharray':!fuzzy&&index?'4 4':'none'})
    }
   }
   for(const l of latent?[]:model.links){
@@ -2009,6 +2086,31 @@ function startFigure(model,token){
     label(svg,(a.x+b.x)/2+(small?18:0),(a.y+b.y)/2+(small?6:-4),clip(caption,small?10:17),11,500,'var(--soft)')
    }
   }
+  const tracing=projection&&!latent&&last&&trail.ariaPressed==='true';
+  // Project past observations with today's axes, ranges and camera.
+  if(tracing){
+   const i=visible.findIndex(e=>e.id===selectedId);
+   const path=[];
+   for(let j=0;j<Math.ceil(position);j++)path.push(coords(visible[i],i,false,w,h,j));
+   path.push(positions[i]);
+   const start=path[0],moving=path.some(p=>p.x!==start.x||p.y!==start.y||p.z!==start.z);
+   const group=shape(svg,'g',{'data-trail':selectedId,'pointer-events':'none'});
+   if(moving){
+    const points=path.map(p=>p.x+','+p.y).join(' ');
+    for(const [stroke,width] of [['var(--bg)',6],['var(--accent)',3]]){
+     shape(group,'polyline',{points,stroke,'stroke-width':width,fill:'none','stroke-linejoin':'round'})
+    }
+    for(const [j,p] of path.entries()){
+     if(j&&p.x===path[j-1].x&&p.y===path[j-1].y)continue;
+     shape(group,'circle',{cx:p.x,cy:p.y,r:j?3:6,fill:'var(--card)',stroke:'var(--accent)','stroke-width':2})
+    }
+    label(group,start.x,Math.max(12,start.y-12),'Start',11,650,'var(--accent)')
+   }
+   const origin=projection.frames[0].points[i].vector.map(v=>+v.toFixed(3));
+   const end=projection.frames[k].points[i].vector.map(v=>+v.toFixed(3));
+   const status=!k?'Start':moving?origin.join(', ')+' → '+end.join(', '):'Same position since the start';
+   label(group,w/2,h-8,visible[i].name+' · '+status,12,650,'var(--accent)')
+  }
   const clustered=new Map();
   for(const p of positions){
    const key=p.x.toFixed(2)+'/'+p.y.toFixed(2)+'/'+p.z.toFixed(2);
@@ -2020,14 +2122,16 @@ function startFigure(model,token){
   const occupied=latent?positions.map(p=>({x:p.x,y:p.y,half:14,h:14})):[];
   for(const group of clusters){
    const {e,x,y,z}=group.find(p=>p.e.id===selectedId)||group[0],active=e.id===selectedId;
-   const g=shape(svg,'g',{opacity:latent&&!priority(group)?.65:1,tabindex:0,role:'button','data-entity':e.id,'aria-label':group.map(p=>p.e.name).join(', '),'aria-pressed':active});
+   const g=shape(svg,'g',{opacity:tracing&&!active?.32:latent&&!latent.kept&&!priority(group)?.65:1,tabindex:0,role:'button','data-entity':e.id,'aria-label':group.map(p=>p.e.name).join(', '),'aria-pressed':active});
    const changed=k>0&&Object.hasOwn(model.snapshots[k].changes,e.id);
    const neighbour=latent?.nearest===e.id||latent?.ranks.some(r=>group.some(p=>r.id===p.e.id));
    const dense=visible.length>45;
-   const radius=projection&&!latent&&sizeField?areaRadius(props.get(e.id)[sizeField],...sizeRange,dense?4:6,dense?12:18):dense?7:latent?7:12;
+   const radius=latent&&latent.sizeKey!==''?areaRadius(latent.space.frames[latent.frame][list.indexOf(e)].raw[latent.sizeKey],...latent.limits[latent.sizeKey],4,13):projection&&!latent&&sizeField?areaRadius(props.get(e.id)[sizeField],...sizeRange,dense?4:6,dense?12:18):dense?7:latent?7:12;
    if(changed)shape(g,'circle',{cx:x,cy:y,r:radius+8,fill:'none',stroke:'var(--accent)','stroke-width':1.4,'stroke-dasharray':'2 4'});
    const id='pearl'+list.indexOf(e),grad=shape(defs,'radialGradient',{id,cx:'.33',cy:'.25',r:'.78'});
-   for(const [offset,color] of [[0,'white'],[.32,colour(e)],[1,'#203450']])shape(grad,'stop',{offset,'stop-color':color});
+   const tint=latent?.kept?(latent.kept.has(e.id)?'#0ba99d':'#f68636'):colour(e);
+   if(latent?.kept)g.dataset.match=latent.kept.has(e.id)?'same':'changed';
+   for(const [offset,color] of [[0,'white'],[.32,tint],[1,'#203450']])shape(grad,'stop',{offset,'stop-color':color});
    shape(g,'circle',{cx:x,cy:y,r:radius+4,fill:'transparent',stroke:active?'var(--accent)':'transparent','stroke-width':2,class:'target'});
    shape(g,'circle',{cx:x,cy:y,r:radius,fill:'url(#'+id+')'});
    if(group.length>1)label(g,x,y+4,group.length,12,700);
@@ -2056,6 +2160,19 @@ function startFigure(model,token){
    if(focus&&group.some(p=>p.e.id===focus))g.focus({preventScroll:true})
   }
   const e=map.get(selectedId);
+  if(latent?.kept){
+   const origin=nodesById.get(selectedId),same=latent.original===latent.reduced;
+   const layer=shape(svg,'g',{'pointer-events':'none','data-comparison':latent.reduced});
+   const drawMatch=(id,ink,dash)=>{
+    const b=nodesById.get(id);
+    shape(layer,'line',{x1:origin.x,y1:origin.y,x2:b.x,y2:b.y,stroke:ink,'stroke-width':3,'stroke-dasharray':dash});
+    shape(layer,'circle',{cx:b.x,cy:b.y,r:11,stroke:ink,'stroke-width':3,fill:'none'})
+   };
+   drawMatch(latent.original,'var(--accent)','none');
+   if(!same)drawMatch(latent.reduced,'#d9651b','5 3');
+   label(layer,w/2,16,'Full · '+map.get(latent.original).name,13,700,'var(--accent)');
+   label(layer,w/2,h-9,(same?'Same match · ':'Reduced · ')+map.get(latent.reduced).name,13,700,same?'var(--accent)':'#d9651b')
+  }
   if(latent)return;
   const readings=e?Object.entries(props.get(e.id)).map(([key,val])=>{
    const prior=k?at(k-1).get(e.id)[key]:val;
@@ -2101,11 +2218,26 @@ function startFigure(model,token){
   const names=typeof options.dimensions==='string'?options.dimensions.split(' '):[];
   const enabled=new Set(names.map((_,i)=>i));
   const inspector=element('section','','profileCompare');
+  const overlap=element('button','Fuzzy edges'),cutoff=element('input',''),reading=element('span','');
+  overlap.ariaPressed='false';
+  Object.assign(cutoff,{type:'range',min:0,max:1,step:.001,value:.900});
+  cutoff.setAttribute('aria-label','Minimum cosine similarity');
+  cutoff.hidden=true;
+  const refresh=()=>{latent.current=null;render()};
+  overlap.onclick=()=>{
+   mapMode.ariaPressed='false';
+   overlap.ariaPressed=String(overlap.ariaPressed!=='true');
+   cutoff.hidden=overlap.ariaPressed!=='true';refresh()
+  };
+  cutoff.oninput=refresh;
   if(names.length===space.columns){
+   const edgeControls=element('div','','frow');
+   edgeControls.append(overlap,cutoff,reading);panel.append(edgeControls);
    $('fdetail').append(inspector);
    inspector.onclick=event=>{
     const button=event.target.closest('button[data-column]');
     if(!button)return;
+    mapMode.ariaPressed='false';
     const i=Number(button.dataset.column);
     if(i<0)names.forEach((_,j)=>enabled.add(j));
     else if(enabled.has(i)){if(enabled.size>1)enabled.delete(i)}
@@ -2119,6 +2251,12 @@ function startFigure(model,token){
    const points=space.frames[when.selectedIndex],a=points.find(p=>p.id===selectedId);
    const matches=rankProfiles(points,a,enabled);
    const b=matches[0]?.point;
+   // Equal balls on the unit sphere touch when 2r = sqrt(2 - 2 cosine).
+   // The PCA map has a different metric when dimensions are switched off.
+   overlap.disabled=enabled.size!==space.columns||!!customAxes;
+   if(overlap.disabled){overlap.ariaPressed='false';cutoff.hidden=true}
+   latent.minimum=overlap.ariaPressed==='true'?Number(cutoff.value):null;
+   reading.textContent=customAxes?'Choose Auto · PCA for fuzzy edges':overlap.disabled?'Restore all dimensions for fuzzy edges':latent.minimum===null?'': 'Cosine ≥ '+latent.minimum.toFixed(3)+' · '+matches.filter(m=>m.score>=latent.minimum).length+' touching';
    inspector.replaceChildren();
    const heading=element('div','','frow');
    heading.append(element('strong',map.get(a.id).name+'  /  '+(b?map.get(b.id).name:'No match')),
@@ -2153,20 +2291,63 @@ function startFigure(model,token){
   const readout=element('div','');
   readout.setAttribute('aria-live','polite');
   test.append(element('strong','How many dimensions do I need?'),keep,readout);
-  $('fdetail').append(test);
+  const mapMode=element('button','Compare neighbours');
+  mapMode.ariaPressed=String(options.compare===true);
+  const agreement=element('div','','agreement');
+  test.append(agreement,mapMode);
+  $('fdetail').prepend(test);
+  const matchesByCount=new Map();
   const compare=()=>{
    const n=+keep.value,frame=when.selectedIndex;
-   const best=space.neighbours(frame,selectedId,n).projected[0];
-   readout.textContent=n+'D · '+Math.round(space.retained(n)*100)+'% of variance · '+map.get(selectedId).name+' → '+map.get(best.id).name+
-    ' · '+space.agreement(frame,n)+' of '+list.length+' keep a nearest neighbour. The map stays in 3D.'
+   const {full,projected}=space.neighbours(frame,selectedId,n);
+   const key=frame+'/'+n;
+   if(!matchesByCount.has(key))matchesByCount.set(key,new Set(space.retainedIds(frame,n)));
+   const kept=matchesByCount.get(key),active=mapMode.ariaPressed==='true';
+   latent.kept=active?kept:null;
+   latent.original=full[0].id;
+   latent.reduced=projected[0].id;
+   mapMode.textContent=active?'Back to similarities':'Compare neighbours';
+   agreement.hidden=!active;
+   agreement.textContent=kept.size+' same · '+(list.length-kept.size)+' changed';
+   agreement.style.setProperty('--kept',100*kept.size/list.length+'%');
+   readout.textContent=n+'D · '+map.get(selectedId).name+' → '+map.get(projected[0].id).name+
+    ' · '+kept.size+' of '+list.length+' keep a nearest neighbour.';
+   $('faxis').textContent=active?'Teal keeps its match · Orange changes match · Drag to rotate':
+    names.length===space.columns?'Drag to rotate · Lines follow the enabled dimensions':'Drag to rotate · Lines connect the closest cosine matches across all '+space.columns+' dimensions'
   };
-  keep.oninput=compare;
+  const setMode=active=>{
+   mapMode.ariaPressed=String(active);
+   if(active){
+    overlap.ariaPressed='false';cutoff.hidden=true;
+    if(customAxes){customAxes=null;update();return}
+   }
+   refresh()
+  };
+  keep.oninput=()=>setMode(true);
+  mapMode.onclick=()=>setMode(mapMode.ariaPressed!=='true');
   const update=()=>{
    const frame=when.selectedIndex;
    const points=space.frames[frame];
-   projection={frames:[{points}]};
-   range=Array.from({length:3},()=>[-space.radius,space.radius]);
-   latent={space,frame,summary,word,compare,compareProfiles};
+   const fields=names.length===space.columns?names:Array.from({length:space.columns},(_,j)=>'Dimension '+(j+1));
+   axesPicker(fields,null,false,update);
+   const mapped=customAxes?points.map(p=>({id:p.id,vector:customAxes.map(code=>
+      code.startsWith('pc')?p.vector[Number(code.slice(2))-1]:p.raw[Number(code)])})):points;
+   projection={frames:[{points:mapped}]};
+   range=customAxes?fixedRanges(projection.frames):Array.from({length:3},()=>[-space.radius,space.radius]);
+   caption.textContent=customAxes?'Custom axes · scaled to observed ranges':Math.round(space.fraction*100)+'% of variance in 3D';
+   if(customAxes)mapMode.ariaPressed='false';
+   if(names.length===space.columns){
+    const size=$('fsize');size.hidden=false;
+    size.replaceChildren(new Option('Size · Uniform',''),...fields.map((name,i)=>new Option('Size · '+name,String(i))));
+    size.value=latent?.sizeKey??'';
+    size.onchange=()=>{latent.sizeKey=size.value;render()}
+   }
+   const limits=fields.map((_,j)=>{
+    const vals=space.frames.flatMap(f=>f.map(p=>p.raw[j]));
+    return [Math.min(...vals),Math.max(...vals)]
+   });
+   const sizeKey=names.length===space.columns?$('fsize').value:'';
+   latent={space,frame,summary,word,compare,compareProfiles,sizeKey,limits};
    position=0;k=0;render()
   };
   word.onchange=()=>{selectedId=word.value;render()};
@@ -2185,17 +2366,17 @@ function startFigure(model,token){
   word.value=selectedId;
   const {full,projected}=space.neighbours(frame,selectedId);
   const ranked=latent.compareProfiles();
-  latent.ranks=ranked?ranked.slice(0,3).map(m=>m.point):full.slice(0,3);
+  latent.ranks=ranked?(latent.minimum==null?ranked.slice(0,3):ranked.filter(m=>m.score>=latent.minimum)).map(m=>({id:m.point.id,cosine:m.score})):full.slice(0,3);
   const nearest=projected[0];
   latent.nearest=nearest.id;
   const title=element('strong',map.get(selectedId).name+' · closest by cosine across all '+space.columns+' dimensions');
   const links=element('div','','frow');
   for(const p of full.slice(0,3)){
-   const button=element('button',map.get(p.id).name+'  '+p.cosine.toFixed(3));
+   const button=element('button',map.get(p.id).name+'  '+p.cosine.toFixed(ranked?5:3));
    button.onclick=()=>{selectedId=p.id;render();word.focus({preventScroll:true})};
    links.append(button)
   }
-  const text=element('div','Closest in 3D by distance: '+map.get(nearest.id).name+' · '+nearest.distance.toFixed(3)+' units');
+  const text=element('div','Closest in the 3D PCA map: '+map.get(nearest.id).name+' · '+nearest.distance.toFixed(3)+' units');
   summary.replaceChildren(title,links,text);
   if(space.frames.length===2){
    const i=list.findIndex(e=>e.id===selectedId);
@@ -2209,7 +2390,8 @@ function startFigure(model,token){
   const plot=value.startsWith('p:')?model.plots[Number(value.slice(2))]:null;
   const extra=$('fextra');
   const embedding=plot?.kind==='embedding';
-  latent=null;$('fsize').hidden=true;
+  latent=null;$('fsize').hidden=true;trail.hidden=true;axisRow.hidden=true;
+  $('fsize').onchange=()=>{sizeField=$('fsize').value;changeView()};
   $('fdetail').replaceChildren();
   extra.replaceChildren();extra.hidden=!plot;
   for(const id of ['ftools','fplot','fdetail'])$(id).style.display=plot&&!embedding?'none':'';
@@ -2221,13 +2403,19 @@ function startFigure(model,token){
    return
   }
   const v=model.views[Number(value)];
+  let axisNames;
   projection=v?BobaDefinition.project(model,v):null;
   visible=projection?projection.frames[0].points.map(p=>map.get(p.id)):list;
   if(projection){
+   trail.hidden=!last;
    const fields=Object.keys(at(0).get(visible[0].id)).filter(field=>{
     for(let j=0;j<=last;j++)if(!visible.every(e=>Number.isFinite(at(j).get(e.id)[field])))return false;
     return true
    });
+   axisNames=axesPicker(fields,v.axes,last>0,changeView);
+   if(customAxes)for(const [j,frame] of projection.frames.entries()){
+    for(const point of frame.points)point.vector=customAxes.map(code=>observedValue(code,fields,point.id,j))
+   }
    if(!fields.includes(sizeField))sizeField='';
    const selector=$('fsize');
    selector.hidden=false;
@@ -2240,13 +2428,9 @@ function startFigure(model,token){
    }
   }
   if(!visible.some(e=>e.id===selectedId))selectedId=visible[0].id;
-  if(projection)range=v.axes.map((_,i)=>{
-   let lo=Infinity,hi=-Infinity;
-   for(const frame of projection.frames)for(const p of frame.points){lo=Math.min(lo,p.vector[i]);hi=Math.max(hi,p.vector[i])}
-   return [lo,hi]
-  });
+  if(projection)range=fixedRanges(projection.frames);
   svg.classList.toggle('orbit',value!=='graph');
-  $('faxis').textContent=v?'X '+v.axes[0]+'  ·  Y '+v.axes[1]+'  ·  Z '+v.axes[2]+'  ·  Drag to orbit':value==='graph'?'Arrows show relationships':'Drag to orbit · Layout has no distance scale';
+  $('faxis').textContent=v?(axisNames.includes('Time')?'Time in days since start · ':'')+'Drag to orbit':value==='graph'?'Arrows show relationships':'Drag to orbit · Layout has no distance scale';
   seekFrame(k)
  }
  function period(){return (settings.seconds??2)*1000/+$('frate').value}
@@ -2268,8 +2452,8 @@ function startFigure(model,token){
  const named=model.views.findIndex(v=>v.name===settings.view);
  const plotIndex=model.plots.findIndex(p=>p.name===settings.view);
  $('fview').value=plotIndex>=0?'p:'+plotIndex:named>=0?String(named):settings.view||'graph';
- $('fview').onchange=()=>{try{changeView();$('ferror').textContent=''}catch(e){$('ferror').textContent=e.message;$('fview').value='graph';changeView()}};
- $('freset').onclick=()=>{angle=-.76;tilt=.16;selectedId=settings.focus||'';seekFrame(0);changeView()};
+ $('fview').onchange=()=>{customAxes=null;try{changeView();$('ferror').textContent=''}catch(e){$('ferror').textContent=e.message;$('fview').value='graph';changeView()}};
+ $('freset').onclick=()=>{customAxes=null;angle=-.76;tilt=.16;selectedId=settings.focus||'';seekFrame(0);changeView()};
  $('flabels').onclick=()=>{labels=!labels;controls();render()};
  $('floop').onclick=()=>{loop=!loop;controls()};
  $('frate').onchange=()=>{if(timer)schedule()};
