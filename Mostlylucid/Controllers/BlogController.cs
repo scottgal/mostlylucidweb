@@ -1,3 +1,4 @@
+using Mostlylucid.Middleware;
 using Htmx;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
@@ -22,9 +23,7 @@ public class BlogController(
     ILogger<BlogController> logger,
     CommentViewService? commentViewService = null) : BaseController(baseControllerService, logger)
 {
-    [ResponseCache(Duration = 300, VaryByHeader = "hx-request", VaryByQueryKeys = new[] { "page", "pageSize", nameof(startDate), nameof(endDate), nameof(language), nameof(orderBy), nameof(orderDir), "order", nameof(category) },
-        Location = ResponseCacheLocation.Client)]
-    [OutputCache(PolicyName = "BlogList", VaryByHeaderNames = new[] { "hx-request" })]
+    [OutputCache(PolicyName = BlogCaching.Listing)]
     [HttpGet]
     public async Task<IActionResult> Index(int page = 1, int pageSize = 20, DateTime? startDate = null, DateTime? endDate = null,
         string language = MarkdownBaseService.EnglishLanguage, string orderBy = "date", string orderDir = "desc", string? order = null, string? category = null)
@@ -60,8 +59,7 @@ public class BlogController(
     }
 
     [HttpGet("categories")]
-    [ResponseCache(Duration = 300, VaryByHeader = "hx-request", VaryByQueryKeys = new[] { nameof(language) }, Location = ResponseCacheLocation.Client)]
-    [OutputCache(Duration = 1800, VaryByHeaderNames = new[] { "hx-request" }, VaryByQueryKeys = new[] { nameof(language) })]
+    [OutputCache(PolicyName = BlogCaching.Listing)]
     public async Task<IActionResult> Categories(string language = MarkdownBaseService.EnglishLanguage)
     {
         var categories = await BlogViewService.GetCategoriesWithCount(language);
@@ -69,8 +67,7 @@ public class BlogController(
     }
 
     [HttpGet("calendar-days")]
-    [ResponseCache(Duration = 300, VaryByHeader = "hx-request", VaryByQueryKeys = new[] { nameof(year), nameof(month), nameof(language) }, Location = ResponseCacheLocation.Client)]
-    [OutputCache(Duration = 1800, VaryByHeaderNames = new[] { "hx-request" }, VaryByQueryKeys = new[] { nameof(year), nameof(month), nameof(language) })]
+    [OutputCache(PolicyName = BlogCaching.Listing)]
     public async Task<IActionResult> CalendarDays(int year, int month, string language = MarkdownBaseService.EnglishLanguage)
     {
         if (year < 2000 || month < 1 || month > 12) return BadRequest("Invalid year or month");
@@ -80,8 +77,7 @@ public class BlogController(
     }
 
     [HttpGet("date-range")]
-    [ResponseCache(Duration = 3600, VaryByHeader = "hx-request", VaryByQueryKeys = new[] { nameof(language) }, Location = ResponseCacheLocation.Client)]
-    [OutputCache(Duration = 7200, VaryByHeaderNames = new[] { "hx-request" }, VaryByQueryKeys = new[] { nameof(language) })]
+    [OutputCache(PolicyName = BlogCaching.Listing)]
     public async Task<IActionResult> DateRange(string language = MarkdownBaseService.EnglishLanguage)
     {
         var result = await BlogViewService.GetDateRangeAsync(language);
@@ -90,10 +86,7 @@ public class BlogController(
 
     [Route("{slug}")]
     [HttpGet]
-    [ResponseCache(Duration = 300, VaryByHeader = "hx-request",
-        VaryByQueryKeys = new[] { nameof(slug), nameof(language) }, Location = ResponseCacheLocation.Client)]
-    [OutputCache(PolicyName = "BlogPost", VaryByHeaderNames = new[] { "hx-request" },
-        VaryByQueryKeys = new[] { nameof(slug), nameof(language) })]
+    [OutputCache(PolicyName = BlogCaching.Post)]
     public async Task<IActionResult> Show(string slug, string language = MarkdownBaseService.EnglishLanguage)
     {
         slug = BlogViewService.NormalizeSlug(slug);
@@ -115,10 +108,7 @@ public class BlogController(
 
     [Route("category/{category}")]
     [HttpGet]
-    [ResponseCache(Duration = 300, VaryByHeader = "hx-request",
-        VaryByQueryKeys = new[] { nameof(category), nameof(page), nameof(pageSize) },
-        Location = ResponseCacheLocation.Client)]
-    [OutputCache(PolicyName = "BlogCategory", VaryByHeaderNames = new[] { "hx-request" })]
+    [OutputCache(PolicyName = BlogCaching.Listing)]
     public async Task<IActionResult> Category(string category, int page = 1, int pageSize = 10)
     {
         var userInfo = await GetUserInfo();
@@ -177,10 +167,7 @@ public class BlogController(
 
     [Route("{language}/{slug}")]
     [HttpGet]
-    [ResponseCache(Duration = 300, VaryByHeader = "hx-request",
-        VaryByQueryKeys = new[] { nameof(slug), nameof(language) }, Location = ResponseCacheLocation.Client)]
-    [OutputCache(PolicyName = "BlogPost", VaryByHeaderNames = new[] { "hx-request" },
-        VaryByQueryKeys = new[] { nameof(slug), nameof(language) })]
+    [OutputCache(PolicyName = BlogCaching.Post)]
     public async Task<IActionResult> Language(string slug, string language)
     {
         return await Show(slug, language);

@@ -18,6 +18,7 @@ public class CommentController(
     CommentViewService commentViewService,
     BaseControllerService baseControllerService,
 
+    Microsoft.AspNetCore.OutputCaching.IOutputCacheStore cache,
     ILogger<CommentController> logger)
     : BaseController(baseControllerService, logger)
 {
@@ -56,6 +57,7 @@ public class CommentController(
         var parentCommentId = model.ParentId;
 
         var htmlContent = await commentService.Add(postId, parentCommentId, name, comment);
+        await cache.EvictByTagAsync("blog", CancellationToken.None);
         if (string.IsNullOrEmpty(htmlContent))
         {
             ModelState.AddModelError("Content", "Comment could not be saved");
@@ -114,6 +116,7 @@ public class CommentController(
         }
 
         var comment = await commentService.Get(commentId);
+        await cache.EvictByTagAsync("blog", CancellationToken.None);
         var postId = comment.PostId;
         return RedirectToAction("GetCommentList", new { postId });
     }
@@ -126,6 +129,7 @@ public class CommentController(
         var name = model.Name ?? "Anonymous";
         var email = model.Email ?? "Anonymous";
         var htmlContent = await commentService.Add(postId, model.ParentId, name, model.Content);
+        await cache.EvictByTagAsync("blog", CancellationToken.None);
         if (string.IsNullOrEmpty(htmlContent)) return BadRequest();
         var (slug, language) = await BlogViewService.GetSlugAndLanguage(postId);
         var url = BlogUrlHelper.GetAbsoluteBlogUrl(slug, language, Request.Host.Value, Request.Scheme);

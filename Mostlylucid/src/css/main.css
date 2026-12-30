@@ -968,12 +968,8 @@ a, button, input, select, summary { -webkit-tap-highlight-color: transparent; }
     .home-articles .post-card { padding: .65rem 0; }
 }
 
-/* Keep prose readable while allowing interactive diagrams, code and tables to use the page. */
+/* The page container sets one reading width for the header, text, tables and figures. */
 #blogpost { min-width: 0; overflow-wrap: anywhere; }
-#blogpost > :first-child, #blogpost .article-body > :where(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6, nav, hr, dl) {
-    max-width: 46rem;
-    margin-inline: auto;
-}
 #blogpost .article-body {
     font-size: clamp(1.0625rem, 1rem + .2vw, 1.125rem);
     line-height: 1.7;
@@ -987,12 +983,11 @@ a, button, input, select, summary { -webkit-tap-highlight-color: transparent; }
 }
 #blogpost .article-body :is(h1,h2,h3,h4) { color: var(--tw-prose-headings); text-wrap: balance; }
 #blogpost .article-body > p { margin-block: 1em; }
-#blogpost .article-body > :is(pre,table,figure:not(.article-app),.app-wide,.app-side,p:has(> img:only-child)) {
-    max-width: 64rem;
-    margin-inline: auto;
+#blogpost .article-body > table { width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 48rem) {
+    #blogpost .article-body > table { display: block; overflow-x: auto; overflow-wrap: normal; }
 }
-#blogpost .article-body > table { display: block; overflow-x: auto; overflow-wrap: normal; }
-#blogpost .article-body figcaption { max-width: 46rem; margin-inline: auto; color: #455a68; }
+#blogpost .article-body figcaption { color: #455a68; }
 .dark #blogpost .article-body figcaption { color: #c4d1df; }
 .dark #blogpost .article-body :where(p, li, figcaption, td) a:not(.btn) { color: #77ddd6; }
 #blogpost .article-body pre { overflow-wrap: normal; }

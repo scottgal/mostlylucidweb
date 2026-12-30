@@ -103,33 +103,7 @@ try
 
 // Add services to
 // the container.
-    services.AddOutputCache(options =>
-    {
-        // Default policy for most endpoints - exclude HTMX requests from caching
-        options.AddBasePolicy(builder => builder
-            .Expire(TimeSpan.FromMinutes(5))
-            .With(ctx => !ctx.HttpContext.Request.Headers.ContainsKey("HX-Request")));
-
-        // Blog post policy - shorter duration with tag-based eviction
-        options.AddPolicy("BlogPost", builder => builder
-            .Expire(TimeSpan.FromMinutes(10))
-            .Tag("blog")
-            .With(ctx => !ctx.HttpContext.Request.Headers.ContainsKey("HX-Request")));
-
-        // Blog list policy
-        options.AddPolicy("BlogList", builder => builder
-            .Expire(TimeSpan.FromMinutes(5))
-            .Tag("blog")
-            .SetVaryByQuery("page", "pageSize", "startDate", "endDate", "language", "orderBy", "orderDir", "order", "category")
-            .With(ctx => !ctx.HttpContext.Request.Headers.ContainsKey("HX-Request")));
-
-        // Category policy
-        options.AddPolicy("BlogCategory", builder => builder
-            .Expire(TimeSpan.FromMinutes(10))
-            .Tag("blog")
-            .SetVaryByQuery("category", "page", "pageSize")
-            .With(ctx => !ctx.HttpContext.Request.Headers.ContainsKey("HX-Request")));
-    });
+    services.AddOutputCache(BlogCaching.Configure);
     services.AddResponseCaching();
     services.AddOpenApi();
     services.SetupTranslateService();
@@ -277,10 +251,10 @@ try
     app.UseAuthentication();
     app.UseAuthorization();
     app.UseOutputCache();
+    app.Use(BlogCaching.ValidatePages);
     app.UseResponseCaching();
     app.UseImageSharp();
 
-    var cacheMaxAgeOneWeek = (60 * 60 * 24 * 7).ToString();
 
 
     app.UseStaticFiles(new StaticFileOptions
@@ -289,11 +263,7 @@ try
         DefaultContentType = "application/octet-stream", // Fallback for unknown types
         OnPrepareResponse = ctx =>
         {
-            // Explainer HTML must revalidate so it can point at the current versioned JS/CSS.
-            var revalidate = ctx.Context.Request.Path.StartsWithSegments("/resumes") ||
-                             ctx.Context.Request.Path.StartsWithSegments("/interactive/explainers");
-            ctx.Context.Response.Headers.Append("Cache-Control",
-                revalidate ? "no-cache" : $"public, max-age={cacheMaxAgeOneWeek}");
+            ctx.Context.Response.Headers.CacheControl = BlogCaching.StaticCacheControl(ctx.Context, ctx.File.Name);
             var fileExt = Path.GetExtension(ctx.File.Name);
             if (fileExt.Equals(".pdf", StringComparison.OrdinalIgnoreCase))
             {
