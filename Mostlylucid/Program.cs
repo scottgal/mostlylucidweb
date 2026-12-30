@@ -263,6 +263,20 @@ try
         }
     });
 
+    // The regular static-file handler gets first refusal, including SFTP uploads.
+    var bundledFigures = Path.Combine(app.Environment.ContentRootPath, "bundled-articleimages");
+    if (Directory.Exists(bundledFigures))
+    {
+        var figures = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(bundledFigures);
+        app.Lifetime.ApplicationStopped.Register(figures.Dispose);
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            RequestPath = "/articleimages",
+            FileProvider = figures,
+            OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "no-cache"
+        });
+    }
+
     // Broken link archive middleware - AFTER OutputCache so processed pages get cached
     // On cache miss: BrokenLink processes response, then OutputCache caches the processed result
     // On cache hit: OutputCache serves already-processed content directly (BrokenLink doesn't run)

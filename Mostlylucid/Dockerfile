@@ -96,6 +96,9 @@ WORKDIR /app
 # Copy the published application from the build stage
 COPY --from=publish /app/publish .
 COPY --from=resume-build /out /app/resume-compiler
+# Production mounts /app/wwwroot/articleimages. Keep the article figures available
+# on a fresh mount without writing anything into the operator's content directory.
+COPY Mostlylucid/wwwroot/articleimages/boba-*.png /app/bundled-articleimages/
 
 
 # Start the application
