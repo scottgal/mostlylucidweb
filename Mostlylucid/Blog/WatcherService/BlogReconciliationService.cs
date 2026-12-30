@@ -103,11 +103,21 @@ public class BlogReconciliationService(
             // Get all posts from database
             var allPosts = await blogService.GetAllPosts();
 
+            var cache = scope.ServiceProvider.GetRequiredService<Mostlylucid.Middleware.BlogPageCache>();
+            // A temporarily empty mount is not evidence that an entire collection was removed.
+            if (markdownFiles.Length == 0 && allPosts.Count != 0)
+            {
+                logger.LogWarning("Empty Markdown source directory, skipping reconciliation");
+                return;
+            }
+
             // Find orphaned DB entries (in DB but not in file system)
             var orphanedPosts = allPosts
                 .Where(post =>
                 {
                     var key = $"{post.Slug}|{post.Language}";
+                    if (translatedFiles.Length == 0 && post.Language != MarkdownBaseService.EnglishLanguage)
+                        return false;
                     return !expectedEntries.ContainsKey(key);
                 })
                 .ToList();
@@ -119,6 +129,7 @@ public class BlogReconciliationService(
                 {
                     logger.LogInformation("Deleting orphaned post: {Slug} ({Language})", orphan.Slug, orphan.Language);
                     await blogService.Delete(orphan.Slug, orphan.Language);
+                    cache.Advance();
                     activity?.Activity?.AddTag($"Deleted Orphan", $"{orphan.Slug}|{orphan.Language}");
                 }
             }
@@ -150,6 +161,7 @@ public class BlogReconciliationService(
                         }
                         blogModel.Language = language;
                         await blogService.SavePost(blogModel);
+                        cache.Advance();
                         activity?.Activity?.AddTag($"Added Missing", $"{slug}|{language}");
                     }
                     catch (Exception ex)
@@ -166,6 +178,8 @@ public class BlogReconciliationService(
             logger.LogInformation(
                 "Blog reconciliation completed. Deleted {OrphanedCount} orphaned posts, added {MissingCount} missing posts",
                 orphanedPosts.Count, missingEntries.Count);
+
+            if (missingEntries.Count > 0 || orphanedPosts.Count > 0) await cache.InvalidateAsync();
 
             // Retry missed translations if translation service is enabled
             if (translateServiceConfig.Enabled)

@@ -104,6 +104,7 @@ try
 // Add services to
 // the container.
     services.AddOutputCache(BlogCaching.Configure);
+    services.AddSingleton<BlogPageCache>();
     services.AddResponseCaching();
     services.AddOpenApi();
     services.SetupTranslateService();

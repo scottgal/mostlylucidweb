@@ -5,6 +5,22 @@ using Mostlylucid.Services;
 
 namespace Mostlylucid.Middleware;
 
+// Tag eviction clears stored entries. A render already in progress may still finish
+// afterwards, so give readers a fresh key as soon as a write commits.
+public sealed class BlogPageCache(IOutputCacheStore store)
+{
+    private long _revision;
+    public string Revision => Volatile.Read(ref _revision).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    public void Advance() => Interlocked.Increment(ref _revision);
+
+    public ValueTask InvalidateAsync(string tag = "blog")
+    {
+        Advance();
+        return store.EvictByTagAsync(tag, CancellationToken.None);
+    }
+}
+
 public static class BlogCaching
 {
     public const string Post = "BlogPost";
@@ -13,12 +29,15 @@ public static class BlogCaching
 
     public static void Configure(OutputCacheOptions options)
     {
+        options.MaximumBodySize = 2 * 1024 * 1024;
+        options.SizeLimit = 100 * 1024 * 1024;
         // Opt in explicitly. A base policy also caches unrelated anonymous GETs such as drafts.
         static OutputCachePolicyBuilder Pages(OutputCachePolicyBuilder builder) => builder
             .Tag("blog", SiteContentService.OutputCacheTag)
             .SetVaryByHeader("HX-Request")
+            .VaryByValue(ctx => new("revision", ctx.RequestServices.GetRequiredService<BlogPageCache>().Revision))
             .VaryByValue(ctx => new("language-cookie", ctx.Request.Cookies["SelectedLanguage"] ?? "en"))
-            .With(ctx => !ctx.HttpContext.Request.Cookies.ContainsKey(SiteAuthentication.CookieName));
+            .With(ctx => CanShare(ctx.HttpContext));
 
         options.AddPolicy(Post, b => Pages(b)
             .SetVaryByQuery("language")
@@ -35,6 +54,22 @@ public static class BlogCaching
             .Expire(TimeSpan.FromMinutes(5)));
     }
 
+    private static bool CanShare(HttpContext context)
+    {
+        var request = context.Request;
+        if (context.User.Identity?.IsAuthenticated == true || request.Headers.ContainsKey("Authorization") ||
+            request.Cookies.ContainsKey(SiteAuthentication.CookieName)) return false;
+
+        // Unusual inputs still reach MVC, but cannot occupy output-cache slots.
+        var language = request.Cookies["SelectedLanguage"];
+        return (language == null || (language.Length is >= 2 and <= 8 && language.All(char.IsAsciiLetter))) &&
+               (request.QueryString.Value?.Length ?? 0) <= 512 &&
+               request.Headers["HX-Request"].ToString() is "" or "true" or "false" &&
+               request.Headers["HX-Target"].ToString().Length <= 64 &&
+               request.Headers["pagerequest"].ToString().Length <= 8 &&
+               request.Headers["homerequest"].ToString().Length <= 8;
+    }
+
     // Inside OutputCache, so this runs only on misses. A validator belongs to one
     // rendered variant and expires with it, including on a Markdown watcher eviction.
     public static Task ValidatePages(HttpContext context, RequestDelegate next)
@@ -43,16 +78,15 @@ public static class BlogCaching
         if (policy is Post or Listing or Home)
         {
             var headers = context.Response.Headers;
-            if (context.User.Identity?.IsAuthenticated == true || context.Request.Headers.ContainsKey("Authorization")
-                || context.Request.Cookies.ContainsKey(SiteAuthentication.CookieName))
+            if (!CanShare(context))
                 headers.CacheControl = "private, no-store";
             else
             {
                 headers.CacheControl = "private, no-cache";
                 headers.ETag = $"W/\"{Guid.NewGuid():N}\"";
             }
-            headers.Append("Vary", policy == Home
-                ? "HX-Request, HX-Target, pagerequest, homerequest" : "HX-Request");
+            headers.Append("Vary", "HX-Request");
+            if (policy == Home) headers.Append("Vary", "HX-Target, pagerequest, homerequest");
         }
         return next(context);
     }

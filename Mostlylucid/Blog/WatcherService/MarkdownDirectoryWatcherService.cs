@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Threading.Channels;
-using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.Caching.Memory;
 using Mostlylucid.Blog.ViewServices;
 using Mostlylucid.MarkdownTranslator;
@@ -31,7 +30,7 @@ public class MarkdownDirectoryWatcherService(
     IServiceScopeFactory serviceScopeFactory,
     IStartupCoordinator startupCoordinator,
     IMemoryCache memoryCache,
-    IOutputCacheStore outputCacheStore,
+    BlogPageCache pageCache,
     ILogger<MarkdownDirectoryWatcherService> logger)
     : IHostedService
 {
@@ -200,7 +199,7 @@ public class MarkdownDirectoryWatcherService(
 
         if (siteContentTouched)
         {
-            await outputCacheStore.EvictByTagAsync(SiteContentService.OutputCacheTag, CancellationToken.None);
+            await pageCache.InvalidateAsync(SiteContentService.OutputCacheTag);
             logger.LogInformation("Site content changed; evicted cached pages that show it");
         }
 
@@ -209,7 +208,7 @@ public class MarkdownDirectoryWatcherService(
         // One eviction for the whole batch. Previously every translated file written for a post
         // flushed the entire blog output cache, so a single post cost ~15 full flushes.
         BrokenLinkArchiveMiddleware.InvalidateLinkCaches(memoryCache);
-        await outputCacheStore.EvictByTagAsync("blog", CancellationToken.None);
+        await pageCache.InvalidateAsync();
         logger.LogDebug("Invalidated broken link cache and OutputCache after {Count} change(s)", batch.Count);
     }
 
@@ -260,6 +259,8 @@ public class MarkdownDirectoryWatcherService(
                 if (isTranslated) slug = slug.Split('.').First();
 
                 var savedModel = await blogService.SavePost(slug, language, markdown);
+                // Search indexing and translation can take time. Expose the edit now.
+                pageCache.Advance();
                 activity?.Activity?.SetTag("Page Processed", savedModel.Slug);
                 activity?.Activity?.SetTag("Page Saved", savedModel.Slug);
 
@@ -293,6 +294,12 @@ public class MarkdownDirectoryWatcherService(
 
     private async Task OnDeletedAsync(string name)
     {
+        // Editors and SFTP clients can replace a file between the event and this batch.
+        if (File.Exists(Path.Combine(markdownConfig.MarkdownPath, name)))
+        {
+            await OnChangedAsync(name);
+            return;
+        }
         using var activity = Log.Logger.StartActivity("Markdown File Deleting {Name}", name);
         try
         {
@@ -318,6 +325,7 @@ public class MarkdownDirectoryWatcherService(
             using var scope = serviceScopeFactory.CreateScope();
             var blogService = scope.ServiceProvider.GetRequiredService<IBlogViewService>();
             await blogService.Delete(slug, language);
+            pageCache.Advance();
 
             if (!name.Contains(Path.DirectorySeparatorChar) && !name.Contains(Path.AltDirectorySeparatorChar))
                 await DeletePostFromSemanticSearchAsync(scope, slug, language);

@@ -254,10 +254,13 @@ public class MarkdownFetchPollingService(
             // Update the blog post in the database
             await blogService.SavePost(blogModel);
 
+            using var updateScope = serviceScopeFactory.CreateScope();
+            await updateScope.ServiceProvider.GetRequiredService<Mostlylucid.Middleware.BlogPageCache>().InvalidateAsync();
+
             // Trigger translation if it's an English post
             if (blogModel.Language == Constants.EnglishLanguage)
             {
-                var translateService = serviceScopeFactory.CreateScope()
+                var translateService = updateScope
                     .ServiceProvider.GetService<IBackgroundTranslateService>();
 
                 if (translateService != null)

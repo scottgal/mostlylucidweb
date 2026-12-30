@@ -26,8 +26,7 @@ public class SiteMapController(
     }
 
     [HttpGet]
-    [ResponseCache(Duration = 43200, Location = ResponseCacheLocation.Any)]
-    [OutputCache(Duration = 43200)]
+    [OutputCache(PolicyName = Mostlylucid.Middleware.BlogCaching.Listing)]
     public async Task<IActionResult> Index()
     {
         try

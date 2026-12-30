@@ -38,6 +38,7 @@ public sealed class BlogCacheTests
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddOutputCache(BlogCaching.Configure);
+        builder.Services.AddSingleton<BlogPageCache>();
         await using var app = builder.Build();
         app.UseRouting();
         app.UseOutputCache();
@@ -47,6 +48,16 @@ public sealed class BlogCacheTests
         app.MapGet("/blog/test", Render).WithMetadata(new OutputCacheAttribute { PolicyName = BlogCaching.Post });
         app.MapGet("/", Render).WithMetadata(new OutputCacheAttribute { PolicyName = BlogCaching.Home });
         app.MapGet("/draft", Render);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        app.MapGet("/slow", async () =>
+        {
+            if (Interlocked.Increment(ref calls) > 1) return "fresh";
+            started.SetResult();
+            await finish.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            return "old";
+        }).WithMetadata(new OutputCacheAttribute { PolicyName = BlogCaching.Post });
         await app.StartAsync();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         Task<HttpResponseMessage> Read(string path, string? validator = null, string? cookie = null, bool partial = false)
@@ -76,7 +87,14 @@ public sealed class BlogCacheTests
         Assert.Equal(HttpStatusCode.NotModified, (await Read("/", home.Headers.ETag!.ToString())).StatusCode);
         Assert.NotEqual(await client.GetStringAsync("/draft"), await client.GetStringAsync("/draft"));
 
-        await app.Services.GetRequiredService<IOutputCacheStore>().EvictByTagAsync("blog", default);
+        var privateRequest = await Read("/blog/test", validator, "SelectedLanguage=invalid-input");
+        Assert.True(privateRequest.Headers.CacheControl?.NoStore);
+        var slow = client.GetStringAsync("/slow");
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await app.Services.GetRequiredService<BlogPageCache>().InvalidateAsync();
+        finish.SetResult();
+        Assert.Equal("old", await slow);
+        Assert.Equal("fresh", await client.GetStringAsync("/slow"));
         var updated = await Read("/blog/test", validator);
         Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
         Assert.NotEqual(validator, updated.Headers.ETag?.ToString());

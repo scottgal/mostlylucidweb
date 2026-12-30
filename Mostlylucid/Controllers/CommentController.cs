@@ -12,13 +12,14 @@ using Mostlylucid.Shared.Models.Email;
 namespace Mostlylucid.Controllers;
 
 [Route("comment")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class CommentController(
     ICommentService commentService,
     IEmailSenderHostedService sender,
     CommentViewService commentViewService,
     BaseControllerService baseControllerService,
 
-    Microsoft.AspNetCore.OutputCaching.IOutputCacheStore cache,
+    Mostlylucid.Middleware.BlogPageCache cache,
     ILogger<CommentController> logger)
     : BaseController(baseControllerService, logger)
 {
@@ -57,7 +58,6 @@ public class CommentController(
         var parentCommentId = model.ParentId;
 
         var htmlContent = await commentService.Add(postId, parentCommentId, name, comment);
-        await cache.EvictByTagAsync("blog", CancellationToken.None);
         if (string.IsNullOrEmpty(htmlContent))
         {
             ModelState.AddModelError("Content", "Comment could not be saved");
@@ -102,6 +102,9 @@ public class CommentController(
     {
         var user = await GetUserInfo();
         if (!user.IsAdmin) return Unauthorized();
+        var comment = await commentService.Get(commentId);
+        if (comment == null) return NotFound();
+        var postId = comment.PostId;
         switch (status)
         {
             case CommentStatus.Approved:
@@ -115,9 +118,8 @@ public class CommentController(
                 break;
         }
 
-        var comment = await commentService.Get(commentId);
-        await cache.EvictByTagAsync("blog", CancellationToken.None);
-        var postId = comment.PostId;
+        // Only moderation changes the public thread. Pending submissions bypass this cache.
+        await cache.InvalidateAsync();
         return RedirectToAction("GetCommentList", new { postId });
     }
 
@@ -129,7 +131,6 @@ public class CommentController(
         var name = model.Name ?? "Anonymous";
         var email = model.Email ?? "Anonymous";
         var htmlContent = await commentService.Add(postId, model.ParentId, name, model.Content);
-        await cache.EvictByTagAsync("blog", CancellationToken.None);
         if (string.IsNullOrEmpty(htmlContent)) return BadRequest();
         var (slug, language) = await BlogViewService.GetSlugAndLanguage(postId);
         var url = BlogUrlHelper.GetAbsoluteBlogUrl(slug, language, Request.Host.Value, Request.Scheme);
