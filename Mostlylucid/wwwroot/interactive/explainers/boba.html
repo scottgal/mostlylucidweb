@@ -951,6 +951,25 @@ body.staticSpace main footer,body.staticSpace #history,body.staticSpace #trails{
 <p>Use a stable ID before the type. The Boba syntax uses its own parser. Only arrow notation is borrowed from Mermaid. Put measurements on entities and quantities on relationships. Names are quoted. Reuse an ID in an arrow or a dated change.</p>
 <code>view Part "Stock" stock need price<br>at 2027-01-05T12:00Z<br>bolt {"stock":22}</code>
 <p>A view needs two or more entities of the chosen type with three numeric properties. Use * for all types. Later observations carry earlier values forward. Use Ctrl or Cmd + Enter to apply.</p>
+<p>For an article plot use <code>plot kind "Title" {options}</code> on its own line. Set the initial view with <code>display {"view":"Title"}</code>. Choose <strong>Preview article</strong> to interact. Plots read initial entity properties in source order. Dated updates apply to diagrams and spatial views.</p>
+<details><summary>Loss curve</summary>
+<pre>slow:Step {"lr":0.001}
+fast:Step {"lr":0.0025}
+plot quadratic "Loss" {"start":1,"minimum":2,"scale":400}
+display {"view":"Loss"}</pre>
+<p>Each entity supplies a positive learning rate lr. The plot applies five gradient steps to scale × (x − minimum)². Use positive scale and lr × scale up to 2.</p></details>
+<details><summary>Compare two matrices</summary>
+<pre>one:Word {"a1":0,"a2":1,"b1":1,"b2":1}
+plot matrix "Weights" {"before":"a","after":"b","columns":2}
+display {"view":"Weights"}</pre>
+<p>Each entity is a row. Use distinct prefixes and 1–16 pairs of numbered columns starting at 1. Select a cell for the values and difference.</p></details>
+<details><summary>Sliding window</summary>
+<pre>a:Token "A" {"f0":0.3}
+b:Token "B" {"f0":0.9}
+c:Token "C"
+plot window "Pairs" {"width":2,"prefix":"f","filters":1,"initial":0}
+display {"view":"Pairs"}</pre>
+<p>Supply the measured, nonnegative responses at each window start. The last width − 1 entities need no measurements. Filter indices start at zero. Choose up to 64 filters. A star marks every maximum.</p></details>
 </details>
 </section>
 <section id="graphPane"><div id="modelError" role="alert"></div>
@@ -994,6 +1013,7 @@ body.article-mode:has(#figure.dark){background:#0c1628}
 #figure #ftools{justify-content:space-between;font-size:12px;color:var(--soft);margin-top:6px}
 #figure #faxis{overflow-wrap:anywhere;flex:1;min-width:135px}
 #figure #ferror{color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere}
+#editorPane details pre{white-space:pre-wrap;overflow-wrap:anywhere}
 #fextra{font-size:14px}
 #fextra .frow{margin:14px 0}
 #fextra input{vertical-align:middle;accent-color:var(--accent);width:clamp(110px,26vw,300px)}
@@ -1270,7 +1290,7 @@ function replaceDefinition(m,format,original){
 }
 function noteView(){
  const v=definition.views[+$('pickModel').value];
- $('projectionNote').textContent=v?'Axes · '+v.axes.join(' / '):'Relationship view only. Add a view line to project comparable numeric properties.'
+ $('projectionNote').textContent=v?'Axes · '+v.axes.join(' / '):definition.plots.length?'Choose Preview article to try '+definition.plots.map(p=>p.name).join(', ')+'.':'Relationship view only. Add a view line to project comparable numeric properties.'
 }
 function applyText(format=currentFormat){
  try{
@@ -1427,6 +1447,7 @@ function showBobaPlot(root, model, plot, focus){
   };
   for(const e of rows){
    const button=add(list,'button',e.name);
+   button.title=e.type;
    button.dataset.row=e.id;buttons.push(button);
    button.onclick=()=>inspect(e,1);
    for(const prefix of [before,after]){
