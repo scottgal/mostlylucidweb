@@ -14,6 +14,9 @@ namespace Mostlylucid.Controllers;
 public class HomeController(BaseControllerService baseControllerService, ILogger<HomeController> logger)
     : BaseController(baseControllerService, logger)
 {
+    [HttpGet("/privacy")]
+    public async Task<IActionResult> Privacy() => View(await PopulateBaseModel(new BaseViewModel()));
+
     [OutputCache(PolicyName = Mostlylucid.Middleware.BlogCaching.Home)]
     [HttpGet]
     public async Task<IActionResult> Index(int page = 1, int pageSize = 10, DateTime? startDate = null, DateTime? endDate = null,

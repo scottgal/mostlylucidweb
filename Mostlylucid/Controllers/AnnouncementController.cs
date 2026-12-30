@@ -2,8 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 using Mostlylucid.Services.Announcement;
 using Mostlylucid.Shared.Entities;
 using Mostlylucid.Shared.Models;
-using Umami.Net;
-using Umami.Net.Models;
 
 namespace Mostlylucid.Controllers;
 
@@ -13,18 +11,15 @@ public class AnnouncementController : Controller
     private const string DismissedCookiePrefix = "announcement_dismissed_";
     private readonly IAnnouncementService _announcementService;
     private readonly ISiteContentService _siteContentService;
-    private readonly UmamiBackgroundSender _umamiBackgroundSender;
     private readonly ILogger<AnnouncementController> _logger;
 
     public AnnouncementController(
         IAnnouncementService announcementService,
         ISiteContentService siteContentService,
-        UmamiBackgroundSender umamiBackgroundSender,
         ILogger<AnnouncementController> logger)
     {
         _announcementService = announcementService;
         _siteContentService = siteContentService;
-        _umamiBackgroundSender = umamiBackgroundSender;
         _logger = logger;
     }
 
@@ -50,12 +45,6 @@ public class AnnouncementController : Controller
             return Content(string.Empty);
         }
 
-        // Track announcement view
-        await _umamiBackgroundSender.Track("announcement_view", new UmamiEventData
-        {
-            { "key", dto.Key },
-            { "language", dto.Language }
-        });
 
         return PartialView("_Announcement", dto);
     }
@@ -64,7 +53,7 @@ public class AnnouncementController : Controller
     /// Dismiss an announcement (sets a cookie)
     /// </summary>
     [HttpPost("dismiss")]
-    public async Task<IActionResult> Dismiss([FromQuery] string key)
+    public IActionResult Dismiss([FromQuery] string key)
     {
         if (string.IsNullOrEmpty(key))
         {
@@ -83,11 +72,6 @@ public class AnnouncementController : Controller
         Response.Cookies.Append(cookieName, "1", cookieOptions);
         _logger.LogDebug("User dismissed announcement {Key}", key);
 
-        // Track announcement dismissal
-        await _umamiBackgroundSender.Track("announcement_dismiss", new UmamiEventData
-        {
-            { "key", key }
-        });
 
         return Ok();
     }

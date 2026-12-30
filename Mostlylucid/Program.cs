@@ -112,7 +112,6 @@ try
     services.AddHealthChecks();
     services.SetupUmamiData(config);
     services.AddScoped<IUmamiDataSortService, UmamiDataSortService>();
-    services.AddScoped<IUmamiUserInfoService, UmamiUserInfoService>();
     services.AddSingleton<IPopularPostsService, PopularPostsService>();
     services.AddScoped<BaseControllerService>();
 
@@ -140,7 +139,6 @@ try
     services.SetupEmail(config);
     services.SetupRSS();
     services.SetupBlog(config, builder.Environment);
-    services.SetupUmamiClient(config);
     services.AddSemanticSearch(config);
     services.AddLucidResumeProxy(config);
     builder.Services.AddResponseCompression(options =>
@@ -171,18 +169,18 @@ try
     });
 
 // Setup Authentication Options
-    services
-        .AddAuthentication(options =>
+    services.AddAuthentication(SiteAuthentication.CookieScheme)
+        .AddCookie(SiteAuthentication.CookieScheme, options =>
         {
-            options.DefaultScheme = SiteAuthentication.CookieScheme;
-            options.DefaultChallengeScheme = GoogleDefaults.AuthenticationScheme;
-        })
-        // Discard cookies issued by the former login handler, which accepted unvalidated tokens.
-        .AddCookie(SiteAuthentication.CookieScheme, options => options.Cookie.Name = SiteAuthentication.CookieName)
-        .AddGoogle(options =>
-        {
-            options.ClientId = auth.GoogleClientId;
-            options.ClientSecret = auth.GoogleClientSecret;
+            options.Cookie.Name = SiteAuthentication.CookieName;
+            options.LoginPath = "/login";
+            options.Events.OnValidatePrincipal = context =>
+            {
+                var subject = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrWhiteSpace(subject) || subject != auth.AdminUserGoogleId)
+                    context.RejectPrincipal();
+                return Task.CompletedTask;
+            };
         });
     services.AddMvc();
     services.AddProgressiveWebApp(new PwaOptions
@@ -231,18 +229,6 @@ try
         app.UseHttpsRedirection();
         app.UseHsts();
     }
-
-    app.Use(async (context, next) =>
-    {
-        var path = context.Request.Path.Value;
-        if (path.EndsWith("RSS", StringComparison.OrdinalIgnoreCase))
-        {
-            var rss = context.RequestServices.GetRequiredService<UmamiBackgroundSender>();
-            await rss.Track("RSS", useDefaultUserAgent: true);
-        }
-
-        await next();
-    });
 
     // Routing and identity must be available when endpoint cache policies are evaluated.
     // Status re-execution must wrap routing so error pages can select their own endpoint.

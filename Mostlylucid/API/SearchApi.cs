@@ -7,7 +7,6 @@ using Mostlylucid.Services.Blog;
 using Mostlylucid.Services.Markdown;
 using Mostlylucid.Services.Umami;
 using Serilog.Events;
-using Umami.Net.Models;
 
 namespace Mostlylucid.API;
 
@@ -15,7 +14,6 @@ namespace Mostlylucid.API;
 [Route("api")]
 public class SearchApi(
     IBlogSearchService searchService,
-    UmamiBackgroundSender umamiBackgroundSender,
     SearchService indexService,
     SemanticSearchConfig semanticSearchConfig,
     IPopularPostsService popularPostsService) : ControllerBase
@@ -41,7 +39,7 @@ public class SearchApi(
     public async Task<Results<JsonHttpResult<List<BlogSearchService.SearchResults>>, BadRequest<string>>>
         Search(string query)
     {
-        using var activity = Log.Logger.StartActivity("Search {query}", query);
+        using var activity = Log.Logger.StartActivity("Search");
         try
         {
             var host = Request.Host.Value;
@@ -58,8 +56,6 @@ public class SearchApi(
                 output = await FullTextSearchAsync(query, host);
             }
 
-            var encodedQuery = HttpUtility.UrlEncode(query);
-            await umamiBackgroundSender.Track("searchEvent", new UmamiEventData { { "query", encodedQuery } });
 
             activity?.Activity?.SetTag("Results", output.Count);
             activity?.Complete();

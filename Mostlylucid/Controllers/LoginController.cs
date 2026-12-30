@@ -7,25 +7,25 @@ using Mostlylucid.Services;
 namespace Mostlylucid.Controllers;
 
 [Route("/")]
-public class LoginController(IGoogleIdTokenValidator tokens, ILogger<LoginController> logger) : Controller
+public class LoginController(IGoogleIdTokenValidator tokens, ILogger<LoginController> logger, Mostlylucid.Shared.Config.AuthSettings auth) : Controller
 {
-    [Route("challenge")]
-    [HttpGet]
-    public IActionResult Login(string returnUrl = "/")
+    [HttpGet("login")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult Login(string? returnUrl = null)
     {
-        // Challenge the user using Google authentication
-        var properties = new AuthenticationProperties { RedirectUri = returnUrl };
-        return Challenge(properties, GoogleDefaults.AuthenticationScheme);
+        ViewBag.ReturnUrl = Url.IsLocalUrl(returnUrl) ? Url.Content(returnUrl) : "/";
+        return View("Login", auth.GoogleClientId);
     }
 
-    [Route("logout")]
-    [HttpGet]
-    public async Task<IActionResult> Logout(string returnUrl = "/")
+    [HttpPost("logout")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Logout()
     {
         await HttpContext.SignOutAsync(SiteAuthentication.CookieScheme);
-        return Redirect(returnUrl);
+        return Redirect("/");
     }
 
+    [ValidateAntiForgeryToken]
     [Route("login")]
     [HttpPost]
     public async Task<IActionResult> HandleGoogleCallback([FromBody] GoogleLoginRequest request)
@@ -48,6 +48,7 @@ public class LoginController(IGoogleIdTokenValidator tokens, ILogger<LoginContro
         }
 
         if (string.IsNullOrWhiteSpace(payload.Subject)) return Unauthorized(new { error = "Invalid Google ID token." });
+        if (payload.Subject != auth.AdminUserGoogleId) return StatusCode(StatusCodes.Status403Forbidden);
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, payload.Subject),

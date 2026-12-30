@@ -19,7 +19,6 @@
           title="mostlylucid.net Atom Feed"
           href="https://@Context.Request.Host/atom" />
 
-    <link rel="prefetch" href="https://accounts.google.com/gsi/client"/>
 
     @{
         var currentUrl = $"https://{Context.Request.Host}{Context.Request.Path}";
@@ -89,7 +88,6 @@
     }
     <link rel="icon" type="image/png" href="/img/smalllogo.svg" />
 
-    <script src="https://accounts.google.com/gsi/client"  data-cfasync="false" async defer></script>
     <!-- Boxicons are bundled into main.css and served from /fonts - no CDN dependency -->
     <link rel="preload" href="/fonts/boxicons.woff2" as="font" type="font/woff2" crossorigin />
     <link
@@ -124,44 +122,31 @@
         <nav class="site-navigation" aria-label="Main navigation">
             <a href="/search" class="header-control mobile-search" aria-label="Search articles" title="Search articles"><i class="bx bx-search" aria-hidden="true"></i></a>
             <a href="/software" class="header-control" hx-boost="true" hx-target="#contentcontainer"
-               hx-swap="show:window:top" aria-label="Software" data-umami-event="Software Click" title="Software">
+               hx-swap="show:window:top" aria-label="Software" title="Software">
                 <i class="bx bx-code-block" aria-hidden="true"></i><span class="header-link-label">Software</span>
             </a>
             <a asp-action="Index" asp-controller="Contact" class="header-control" hx-boost="true"
-               hx-target="#contentcontainer" hx-swap="show:window:top" aria-label="Contact"
-               data-umami-event="Contact Click" title="Contact">
+               hx-target="#contentcontainer" hx-swap="show:window:top" aria-label="Contact" title="Contact">
                 <i class="bx bx-envelope" aria-hidden="true"></i><span class="header-link-label">Contact</span>
             </a>
             <a href="/resumes" class="header-control header-resumes" aria-label="Résumés" title="Résumés">
                 <i class="bx bx-file" aria-hidden="true"></i><span class="header-link-label">Résumés</span>
             </a>
             <a href="https://www.nuget.org/profiles/mostlylucid" class="header-control header-wide-link"
-               target="_blank" rel="noopener noreferrer" data-umami-event="NuGet Click">NuGet</a>
+               target="_blank" rel="noopener noreferrer">NuGet</a>
         </nav>
 
         <div class="header-utilities">
             <a href="https://github.com/scottgal/" class="header-control header-wide-link" aria-label="GitHub" title="GitHub"
                target="_blank" rel="noopener noreferrer"><i class="bx bxl-github" aria-hidden="true"></i></a>
             <a href="/rss" class="header-control header-rss" aria-label="RSS feed" title="RSS feed"><i class="bx bx-rss" aria-hidden="true"></i></a>
-            <div class="header-auth">
-                @if (Model?.Authenticated == true)
-                {
-                    <a data-logout-link asp-action="Logout" asp-controller="Login" class="header-control" aria-label="Sign out" title="Sign out">
-                        @if (Model.AvatarUrl != null)
-                        {
-                            <img src="@Model.AvatarUrl" width="28" height="28" class="rounded-full" alt="@Model.Name" />
-                        }
-                        else
-                        {
-                            <i class="bx bx-log-out" aria-hidden="true"></i>
-                        }
-                    </a>
-                }
-                else
-                {
-                    <div id="google_button" title="Sign in with Google"></div>
-                }
-            </div>
+            @if (Model?.Authenticated == true)
+            {
+                <form method="post" action="/logout">
+                    @Html.AntiForgeryToken()
+                    <button class="header-control" type="submit" title="Sign out" aria-label="Sign out"><i class="bx bx-log-out" aria-hidden="true"></i></button>
+                </form>
+            }
             <button type="button" class="header-control theme-toggle" x-on:click="themeSwitch()"
                     :aria-label="isDarkMode ? 'Switch to light theme' : 'Switch to dark theme'">
                 <i class="bx" :class="isDarkMode ? 'bxs-sun' : 'bxs-moon'" aria-hidden="true"></i>
@@ -192,7 +177,7 @@ bg-white    dark:border-gray-600 dark:bg-gray-800 bg-gray-800
 <p class="pt-5 font-body font-light text-primary dark:text-white sm:pt-0">
     &copy; @DateTime.UtcNow.Year Scott Galloway — 
     <a href="https://unlicense.org" target="_blank" rel="noopener noreferrer">Unlicense</a> — 
-    All content and source code on this site is free to use, copy, modify, and sell.
+    All content and source code on this site is free to use, copy, modify, and sell. <a class="underline" href="/privacy">Privacy</a>
 </p>
 
         </div>
@@ -208,7 +193,18 @@ bg-white    dark:border-gray-600 dark:bg-gray-800 bg-gray-800
     </style>
 </noscript>
 <script src="~/js/dist/main.js" asp-append-version="true"  data-cfasync="false"> </script>
-<script src="@(ViewBag.UmamiPath + "/" + ViewBag.UmamiScript)" data-website-id="@ViewBag.UmamiWebsiteId"></script>
+@if (!string.IsNullOrEmpty(ViewBag.UmamiWebsiteId as string) && Context.Response.StatusCode == 200)
+{
+    <script>
+        window.pageViewsOnly = function (type, payload) {
+            if (type !== 'event' || payload.name || payload.data) return false;
+            return { website: payload.website, hostname: location.hostname, url: location.pathname };
+        };
+    </script>
+    <script defer src="@(ViewBag.UmamiPath + "/" + ViewBag.UmamiScript)" data-website-id="@ViewBag.UmamiWebsiteId"
+            data-before-send="pageViewsOnly" data-exclude-search="true" data-exclude-hash="true"
+            data-do-not-track="true" referrerpolicy="no-referrer"></script>
+}
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

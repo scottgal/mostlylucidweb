@@ -34,6 +34,18 @@ public class LoginTests
             It.IsAny<ClaimsPrincipal>(), It.IsAny<AuthenticationProperties>()), Times.Never);
     }
 
+    [Fact]
+    public async Task VerifiedNonOwnerCannotSignIn()
+    {
+        var validator = new Mock<IGoogleIdTokenValidator>();
+        validator.Setup(v => v.ValidateAsync("other")).ReturnsAsync(new GoogleJsonWebSignature.Payload { Subject = "other" });
+        var (controller, authentication) = CreateController(validator.Object);
+        var response = await controller.HandleGoogleCallback(new() { IdToken = "other" });
+        Assert.Equal(403, Assert.IsType<StatusCodeResult>(response).StatusCode);
+        authentication.Verify(a => a.SignInAsync(It.IsAny<HttpContext>(), It.IsAny<string>(),
+            It.IsAny<ClaimsPrincipal>(), It.IsAny<AuthenticationProperties>()), Times.Never);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -72,7 +84,7 @@ public class LoginTests
     {
         var authentication = new Mock<IAuthenticationService>();
         var services = new ServiceCollection().AddSingleton(authentication.Object).BuildServiceProvider();
-        var controller = new LoginController(validator, NullLogger<LoginController>.Instance)
+        var controller = new LoginController(validator, NullLogger<LoginController>.Instance, new AuthSettings { AdminUserGoogleId = "google-subject" })
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { RequestServices = services } }
         };

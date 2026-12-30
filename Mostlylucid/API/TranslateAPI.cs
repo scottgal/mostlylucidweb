@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Mostlylucid.Helpers;
 using Mostlylucid.MarkdownTranslator.Models;
-using Umami.Net.Models;
 
 namespace Mostlylucid.API;
 
@@ -10,7 +9,7 @@ namespace Mostlylucid.API;
 [Route("api/translate")]
 public class TranslateAPI(
     IBackgroundTranslateService backgroundTranslateService,
-    TranslateCacheService translateCacheService, UmamiBackgroundSender umamiClient) : ControllerBase
+    TranslateCacheService translateCacheService) : ControllerBase
 {
     [HttpPost("start-translation")]
    // [ValidateAntiForgeryToken]
@@ -27,7 +26,6 @@ public class TranslateAPI(
         // Create a unique identifier for this translation task
         var taskId = Guid.NewGuid().ToString("N");
         var userId = Request.GetUserId(Response);
-        await  umamiClient.Send(new UmamiPayload(){  Name = "Start Translate Event"}, new UmamiEventData(){{"text", model.OriginalMarkdown}, {"language", model.Language}});  
         
         // Trigger translation and store the associated task
         var translationTask = await backgroundTranslateService.Translate(model);
@@ -82,7 +80,6 @@ public class TranslateAPI(
        
         var translationTask = tasks.FirstOrDefault(t => t.TaskId == taskId);
         if (translationTask == null) return TypedResults.BadRequest("Task not found");
-        await  umamiClient.Send(new UmamiPayload(){  Name = "Get Translation"}, new UmamiEventData(){{"timetaken", translationTask.TotalMilliseconds}, {"language",translationTask.Language}});
         var result = new TranslateResultTask(translationTask, true);
         return TypedResults.Json(result);
     }

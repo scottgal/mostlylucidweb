@@ -71,7 +71,7 @@ public class BaseController(BaseControllerService baseControllerService, ILogger
         var name = nameClaim?.Value;
         var avatarUrl = avatarClaim?.Value;
         var emailIdentifier = emailClaim?.Value;
-        var isAdmin = sub == AuthSettings.AdminUserGoogleId;
+        var isAdmin = !string.IsNullOrWhiteSpace(sub) && sub == AuthSettings.AdminUserGoogleId;
 
         return new LoginData(true, name, avatarUrl, emailIdentifier, name, isAdmin);
     }

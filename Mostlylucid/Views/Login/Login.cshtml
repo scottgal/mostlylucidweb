@@ -1,0 +1,49 @@
+@model string
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Moderator sign-in · mostlylucid</title>
+    <style>
+        body { background:#17252d; color:#f4f9fa; font: 1rem/1.6 system-ui,sans-serif; margin:0; }
+        main { max-width:26rem; padding:2rem 1rem; margin:10vh auto; }
+        a { color:#80dfd3; } h1 { font-size:1.75rem; }
+    </style>
+</head>
+<body>
+<main data-return="@ViewBag.ReturnUrl">
+    <a href="/">← mostlylucid</a>
+    <h1>Moderator sign-in</h1>
+    <p>Only the site owner can sign in. You can read and comment without an account.</p>
+    @Html.AntiForgeryToken()
+    <div id="signin" data-client="@Model"></div>
+    <p role="status" id="status">Loading Google sign-in…</p>
+</main>
+<script>
+    const statusLine = document.getElementById('status');
+    function unavailable() { statusLine.textContent = 'Sign-in is unavailable. Please reload to try again.'; }
+    function ready() {
+        const target = document.getElementById('signin');
+        google.accounts.id.initialize({ client_id: target.dataset.client, callback: async ({credential}) => {
+            try {
+                const response = await fetch('/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('input[name="__RequestVerificationToken"]').value },
+                    body: JSON.stringify({idToken: credential})
+                });
+                if (response.ok) location.replace(document.querySelector('main').dataset.return);
+                else statusLine.textContent = 'Sign-in failed. Use the site owner account.';
+            } catch { unavailable(); }
+        }});
+        google.accounts.id.renderButton(target, {type:'standard', theme:'filled_black'});
+        statusLine.textContent = '';
+    }
+</script>
+<script src="https://accounts.google.com/gsi/client" onload="ready()" onerror="unavailable()" async></script>
+</body>
+</html>

@@ -8,6 +8,7 @@ public class ContentSecurityPolicyMiddleware
     private readonly RequestDelegate _next;
     private readonly ILogger<ContentSecurityPolicyMiddleware> _logger;
     private readonly string _cspHeader;
+    private readonly string _loginHeader;
 
     public ContentSecurityPolicyMiddleware(
         RequestDelegate next,
@@ -21,41 +22,26 @@ public class ContentSecurityPolicyMiddleware
         var umamiPath = configuration["Analytics:UmamiPath"] ?? "";
         var umamiHost = !string.IsNullOrEmpty(umamiPath) ? new Uri(umamiPath).Host : "";
 
-        _cspHeader = BuildCspHeader(umamiHost);
+        _cspHeader = BuildCspHeader(umamiHost, false);
+        _loginHeader = BuildCspHeader("", true);
     }
 
-    private static string BuildCspHeader(string umamiHost)
+    private static string BuildCspHeader(string umamiHost, bool login)
     {
+        var analytics = string.IsNullOrEmpty(umamiHost) ? "" : $" https://{umamiHost}";
+        var google = login ? " https://accounts.google.com" : "";
         var directives = new List<string>
         {
-            // Default - fallback for unspecified directives
             "default-src 'self'",
-
-            // Scripts - self, Google Sign-In, Umami analytics
-            // 'unsafe-inline' needed for Alpine.js x-data/x-init expressions
-            // 'unsafe-eval' needed for some Alpine.js features
-            $"script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com {(string.IsNullOrEmpty(umamiHost) ? "" : $"https://{umamiHost}")}".Trim(),
-
-            // Styles - self, Google, unsafe-inline for Tailwind
-            "style-src 'self' 'unsafe-inline' https://accounts.google.com",
-
-            // Images - self, data URIs, HTTPS images
-            "img-src 'self' data: https: blob:",
-
-            // Fonts - self only; boxicons is served from /fonts
+            // Alpine expressions still need eval on the public site.
+            $"script-src 'self' 'unsafe-inline'{(login ? "" : " 'unsafe-eval'")}{analytics}{google}",
+            $"style-src 'self' 'unsafe-inline'{google}",
+            $"img-src 'self' data: blob:{google}",
             "font-src 'self' data:",
-
-            // Connect (fetch/XHR) - self, Google, Umami, Hugging Face (for model downloads)
-            $"connect-src 'self' https://accounts.google.com https://huggingface.co {(string.IsNullOrEmpty(umamiHost) ? "" : $"https://{umamiHost}")}".Trim(),
-
-            // Frames - Google Sign-In uses iframes
-            "frame-src 'self' https://accounts.google.com",
-
-            // Frame ancestors - prevent clickjacking
+            $"connect-src 'self'{analytics}{google}",
+            $"frame-src 'self'{google}",
             "frame-ancestors 'self'",
-
-            // Form actions
-            "form-action 'self' https://accounts.google.com",
+            $"form-action 'self'{google}",
 
             // Base URI
             "base-uri 'self'",
@@ -78,7 +64,9 @@ public class ContentSecurityPolicyMiddleware
             // Only add CSP header if not already present
             if (!context.Response.Headers.ContainsKey("Content-Security-Policy"))
             {
-                context.Response.Headers.Append("Content-Security-Policy", _cspHeader);
+                var isLogin = HttpMethods.IsGet(context.Request.Method) &&
+                              context.Request.Path.Value?.TrimEnd('/').Equals("/login", StringComparison.OrdinalIgnoreCase) == true;
+                context.Response.Headers.Append("Content-Security-Policy", isLogin ? _loginHeader : _cspHeader);
             }
 
             // Also add X-Content-Type-Options to prevent MIME sniffing

@@ -100,34 +100,6 @@ if (!startAlpine()) {
     }, 100);
 }
 
-function setLogoutLink(container = document) {
-    // Get the logout link - search within container for HTMX swaps
-    var logoutLink = container.querySelector('a[data-logout-link]');
-
-    if (logoutLink) {
-        try {
-            // Get the current URL
-            var currentUrl = window.location.href;
-
-            // Check if link already has the return URL set to avoid duplicate updates
-            if (logoutLink.href.includes('returnUrl=' + encodeURIComponent(currentUrl))) {
-                return;
-            }
-
-            // Update the href attribute to include the return URL
-            var baseUrl = logoutLink.href.split('?')[0]; // Get the base URL without query parameters
-            logoutLink.href = baseUrl + '?returnUrl=' + encodeURIComponent(currentUrl);
-
-            console.log('Logout link updated:', logoutLink.href);
-        } catch (error) {
-            console.error('Error setting logout link:', error);
-        }
-    }
-}
-
-// Make setLogoutLink available globally for debugging and manual calls if needed
-window.setLogoutLink = setLogoutLink;
-
 window.mermaidinit =async  function() {
 
     try {
@@ -168,6 +140,27 @@ function highlightCodeBlocks(container = document) {
     });
 }
 
+// CSP prevents embedded third-party images from contacting their hosts. Keep
+// older articles usable by letting the reader explicitly open the original.
+function linkRemoteImages(root) {
+    for (const img of root.querySelectorAll('.article-body img[src]')) {
+        let url;
+        try { url = new URL(img.src); } catch { continue; }
+        if (url.origin === location.origin || !['https:', 'http:'].includes(url.protocol)) continue;
+        const label = img.alt || 'View image';
+        if (img.closest('a')) {
+            img.replaceWith(document.createTextNode(label));
+        } else {
+            const link = document.createElement('a');
+            link.textContent = label + ' (' + url.hostname + ')';
+            link.href = url.href;
+            link.rel = 'noreferrer noopener';
+            link.setAttribute('hx-boost', 'false');
+            img.replaceWith(link);
+        }
+    }
+}
+
 // Cloudflare-safe HTMX event listener registration
 function registerHTMXListener() {
     // Defensive check: Only register if htmx is available
@@ -187,14 +180,7 @@ function registerHTMXListener() {
             return;
         }
 
-        console.log('HTMX afterSettle triggered for:', targetId);
-
-        try {
-            // Re-initialize Google Sign-In button if present in swapped content
-            initGoogleSignIn();
-        } catch (err) {
-            console.error('Failed to re-initialize Google Sign-In:', err);
-        }
+        linkRemoteImages(target);
 
         try {
             // Highlight code blocks in swapped content BEFORE Mermaid (important!)
@@ -220,12 +206,6 @@ function registerHTMXListener() {
             console.error('Failed to re-highlight after Mermaid:', err);
         }
 
-        try {
-            // Update logout link in the swapped content (search entire document in case it's in nav)
-            setLogoutLink(document);
-        } catch (err) {
-            console.error('Failed to set logout link:', err);
-        }
 
         // Rewrite any broken links in the swapped content
         try {
@@ -249,12 +229,7 @@ function registerHTMXListener() {
 }
 
 async function initializePage() {
-    try {
-        initGoogleSignIn();
-    } catch (err) {
-        console.error('Failed to initialize Google Sign-In:', err);
-    }
-
+    linkRemoteImages(document);
     // Wait for Alpine to be ready before initializing Mermaid
     // This ensures themeInit() has run and the theme event has been fired
     await new Promise(resolve => {
@@ -312,10 +287,9 @@ async function initializePage() {
     }
 
     try {
-        setLogoutLink();
         updateMetaUrls();
     } catch (err) {
-        console.error('Failed to set logout link or update meta URLs:', err);
+        console.error('Failed to update meta URLs:', err);
     }
 
     // Initialize broken link rewriter (runs in background, non-blocking)
@@ -420,57 +394,6 @@ function updateMetaUrls() {
     document.getElementById('metaOgUrl').setAttribute('content', currentUrl);
     document.getElementById('metaTwitterUrl').setAttribute('content', currentUrl);
 }
-
-function renderButton(element) {
-    // Check if the button has already been initialized
-    if (!element.getAttribute('data-google-rendered')) {
-        google.accounts.id.renderButton(
-            element,
-            {
-                type: "icon",
-                size: "medium",
-                theme: "filled_black",
-                shape: "circle"
-            }
-        );
-        // Mark the element as initialized
-        element.setAttribute('data-google-rendered', 'true');
-    }
-}
-
-function initGoogleSignIn() {
-    google.accounts.id.initialize({
-        client_id: "839055275161-u7dqn2oco2729n6i5mk0fe7gap0bmg6g.apps.googleusercontent.com",
-        callback: handleCredentialResponse
-    });
-    const element = document.getElementById('google_button');
-    if (element) {
-        renderButton(element);
-    }
-}
-
-function handleCredentialResponse(response) {
-    console.log('Handling credential response:', response);
-
-    if (response.credential) {
-        const xhr = new XMLHttpRequest();
-        xhr.open('POST', '/login', true);
-        xhr.setRequestHeader('Content-Type', 'application/json');
-        xhr.onload = function () {
-            if (xhr.status === 200) {
-                console.log('Login successful, reloading page...');
-                window.location.reload();  // Ensure this is only triggered once
-            } else {
-                console.error('Failed to log in.');
-            }
-        };
-        xhr.send(JSON.stringify({ idToken: response.credential }));
-    } else {
-        console.error('No credential in response.');
-    }
-}
-
-
 
 // Expose toast functions globally for use in templates and other scripts
 window.showToast = showToast;

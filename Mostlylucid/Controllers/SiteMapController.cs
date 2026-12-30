@@ -9,7 +9,6 @@ namespace Mostlylucid.Controllers;
 
 public class SiteMapController(
     IBlogViewService blogViewService,
-    UmamiBackgroundSender backgroundSender,
     IHttpContextAccessor httpContextAccessor,
     ILogger<SiteMapController> logger) : Controller
 {
@@ -56,7 +55,6 @@ public class SiteMapController(
                     )
                 )
             );
-            await backgroundSender.TrackPageView("/sitemap.xml", "Sitemap");
             return Content(feed.ToString(), "text/xml");
         }
         catch (Exception e)

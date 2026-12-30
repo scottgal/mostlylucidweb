@@ -11,7 +11,7 @@ public static class UserIdHelper
         {
             Expires = DateTimeOffset.UtcNow.AddHours(24),
             HttpOnly = true,
-            Secure = false,
+            Secure = request.IsHttps,
             SameSite = SameSiteMode.Strict
         };
         response.Cookies.Append("UserIdentifier", userId, cookieOptions);

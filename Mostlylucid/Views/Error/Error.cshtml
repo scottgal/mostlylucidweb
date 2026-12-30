@@ -1,14 +1,4 @@
 ﻿
 
-<h1>@ViewData["StatusCode"] - Server Errpr</h1>
+<h1>@ViewData["StatusCode"] - Server Error</h1>
 <p>Sorry there seems to be an error with that page.</p>
-@section Scripts {
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            if (!window.hasTracked) {
-                umami.track(@ViewData["StatusCode"], { page:'@ViewData["OriginalUrl"]'});
-                window.hasTracked = true;
-            }
-        });
-</script>
-}
