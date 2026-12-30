@@ -802,7 +802,7 @@ a, button, input, select, summary { -webkit-tap-highlight-color: transparent; }
 .editable-callout strong { color: white; font-weight: 650; }
 .editable-callout a { display: inline-flex; white-space: nowrap; color: #b4f2df; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 #header { background: var(--site-paper); border-bottom: 1px solid var(--site-line); }
-.site-header-inner { display: flex; align-items: center; gap: 1.25rem; min-height: 64px; padding: .65rem 0; }
+.site-header-inner { display: flex; align-items: center; gap: 1.25rem; min-height: 52px; padding: .375rem 0; }
 .header-brand { display: inline-flex; align-items: center; flex-shrink: 0; }
 .header-search { flex: 1 1 260px; min-width: 160px; }
 .site-navigation, .header-utilities { display: flex; align-items: center; gap: .2rem; flex-shrink: 0; }
@@ -813,6 +813,14 @@ a, button, input, select, summary { -webkit-tap-highlight-color: transparent; }
 .header-auth { display: flex; align-items: center; justify-content: center; min-width: 32px; height: 38px; overflow: hidden; }
 .header-auth #google_button { display: flex; align-items: center; justify-content: center; }
 .mobile-search { display: none; }
+.header-resumes { color: var(--site-accent); }
+@media (min-width: 768px) {
+    .header-resumes i { display: none; }
+}
+@media (min-width: 768px) and (max-width: 919px) {
+    .site-navigation .header-control > i { display: none; }
+    .site-logo { max-width: 136px; }
+}
 .header-typeahead { position: relative; width: 100%; }
 .header-search-form { display: flex; align-items: center; height: 38px; border: 1px solid var(--site-line); border-radius: 7px; background: var(--site-ground); overflow: hidden; }
 .header-search-form:focus-within { border-color: var(--site-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--site-accent) 15%, transparent); }
@@ -827,10 +835,11 @@ a, button, input, select, summary { -webkit-tap-highlight-color: transparent; }
 .header-search-results a:hover, .header-search-results a.is-highlighted { background: var(--site-ground); color: var(--site-accent); }
 @media (max-width: 1100px) {
     .header-wide-link { display: none; }
-    .site-header-inner { gap: .8rem; }
+    .site-header-inner { gap: .55rem; }
+    .header-control { padding-inline: .35rem; }
 }
 @media (max-width: 767px) {
-    .site-header-inner { min-height: 56px; padding: .5rem 0; gap: .4rem; }
+    .site-header-inner { min-height: 48px; padding: .25rem 0; gap: .25rem; }
     .header-search, .header-auth, .header-rss, .header-link-label { display: none; }
     .site-navigation { margin-left: auto; }
     .header-utilities { padding-left: .3rem; }
@@ -930,8 +939,8 @@ a, button, input, select, summary { -webkit-tap-highlight-color: transparent; }
 .search-form input[type=search] { flex: 1; min-width: 0; padding: .8rem 1rem; border-radius: 8px; border: 1px solid var(--site-line); background: var(--site-paper); color: var(--site-ink); }
 
 .site-logo { width: 176px; height: auto; }
-@media (max-width: 767px) { .site-logo { width: 144px; } }
-@media (max-width: 359px) { .site-logo { width: 128px; } }
+@media (max-width: 767px) { .site-logo { width: min(144px, 36vw); } }
+@media (max-width: 359px) { .site-logo { width: 28vw; } }
 
 /* Keep the blog first; supporting projects sit alongside it on larger screens. */
 .home-columns { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 1.6rem; align-items: start; }
@@ -969,8 +978,15 @@ a, button, input, select, summary { -webkit-tap-highlight-color: transparent; }
 }
 
 /* The page container sets one reading width for the header, text, tables and figures. */
+.post-heading { padding: .35rem 0 .875rem; border-bottom: 1px solid var(--site-line); }
+.post-meta { margin-top: .6rem; column-gap: .75rem; }
+.post-meta > :is(p,span) { padding: 0; color: var(--site-muted); font-family: ui-sans-serif, system-ui, sans-serif; font-size: .825rem; font-weight: 400; }
+.post-tags { max-width: 100%; }
+.post-tags a { font-size: .725rem; }
+#blogpost .article-body > :first-child { margin-top: 0; }
 #blogpost { min-width: 0; overflow-wrap: anywhere; }
 #blogpost .article-body {
+    padding-top: 1rem;
     font-size: clamp(1.0625rem, 1rem + .2vw, 1.125rem);
     line-height: 1.7;
     color: #243442;

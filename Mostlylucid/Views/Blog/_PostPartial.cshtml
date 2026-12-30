@@ -3,10 +3,10 @@
 @inject Mostlylucid.SemanticSearch.Config.SemanticSearchConfig SemanticSearchConfig
 @model Mostlylucid.Models.Blog.BlogPostViewModel
 <title>@($"{Model.Title} ({Model.Language.ConvertCodeToLanguage()})")</title>
-<div class="pt-2 lg:pt-2" id="blogpost" hx-boost="true"  hx-target="#contentcontainer" hx-swap="show:window:top">
-    <div class="border-b border-grey-lighter pb-3 sm:pb-3">
+<div id="blogpost" hx-boost="true"  hx-target="#contentcontainer" hx-swap="show:window:top">
+    <div class="post-heading">
 
-        <h2 class="pb-2 block font-body text-3xl font-semibold leading-tight text-primary dark:text-white">
+        <h2 class="block font-body text-3xl font-semibold leading-tight text-primary dark:text-white">
             @Model.Title
         </h2>
 
@@ -19,7 +19,7 @@
             </div>
         }
 
-        <div class="flex flex-wrap border-b border-grey-lighter items-center gap-x-2 gap-y-1 pb-2 pt-1 sm:pt-1">
+        <div class="post-meta flex flex-wrap items-center gap-x-2 gap-y-2">
             <p class="pr-2 font-body text-sm font-light text-primary dark:text-white">
                 @Model.PublishedDate.ToString("D")
             </p>
@@ -34,7 +34,7 @@
             <p class="pl-2 font-body text-sm font-light text-primary dark:text-white">
                 @Model.ReadingTime
             </p>
-            <div class="pl-4 flex flex-wrap gap-2 items-center print:hidden">
+            <div class="flex flex-wrap gap-2 items-center print:hidden">
                 <a href="#commentsection" class="btn btn-outline btn-xs inline-flex items-center">
                     <i class="bx bx-mail-send"></i> Comments
                 </a>
@@ -54,61 +54,18 @@
                     <i class="bx bx-edit"></i> Edit
                 </a>
             </div>
-        </div>
-        @if (Model.PreviousPost != null || Model.NextPost != null)
-        {
-            <nav class="hidden sm:flex items-center justify-between text-sm text-primary dark:text-white my-2 print:hidden" aria-label="Post navigation">
-                <div>
-                    @if (Model.PreviousPost != null)
-                    {
-                        @if (BlogUrlHelper.IsEnglish(Model.Language))
-                        {
-                            <a href="@Url.Action("Show", "Blog", new { slug = Model.PreviousPost.Slug })" hx-controller="Blog" hx-action="Show" hx-route-slug="@Model.PreviousPost.Slug" hx-get hx-target="#contentcontainer" hx-swap="show:window:top" hx-push-url="true" class="inline-flex items-center hover:text-secondary">
-                                <i class='bx bx-left-arrow-alt text-xl mr-1'></i>
-                                <span>Newer: @Model.PreviousPost.Title</span>
-                            </a>
-                        }
-                        else
-                        {
-                            <a href="@Url.Action("Language", "Blog", new { slug = Model.PreviousPost.Slug, language = Model.Language })" hx-controller="Blog" hx-action="Language" hx-route-slug="@Model.PreviousPost.Slug" hx-route-language="@Model.Language" hx-get hx-target="#contentcontainer" hx-swap="show:window:top" hx-push-url="true" class="inline-flex items-center hover:text-secondary">
-                                <i class='bx bx-left-arrow-alt text-xl mr-1'></i>
-                                <span>Newer: @Model.PreviousPost.Title</span>
-                            </a>
-                        }
-                    }
-                </div>
-                <div>
-                    @if (Model.NextPost != null)
-                    {
-                        @if (BlogUrlHelper.IsEnglish(Model.Language))
-                        {
-                            <a href="@Url.Action("Show", "Blog", new { slug = Model.NextPost.Slug })" hx-controller="Blog" hx-action="Show" hx-route-slug="@Model.NextPost.Slug" hx-get hx-target="#contentcontainer" hx-swap="show:window:top" hx-push-url="true" class="inline-flex items-center hover:text-secondary">
-                                <span>Older: @Model.NextPost.Title</span>
-                                <i class='bx bx-right-arrow-alt text-xl ml-1'></i>
-                            </a>
-                        }
-                        else
-                        {
-                            <a href="@Url.Action("Language", "Blog", new { slug = Model.NextPost.Slug, language = Model.Language })" hx-controller="Blog" hx-action="Language" hx-route-slug="@Model.NextPost.Slug" hx-route-language="@Model.Language" hx-get hx-target="#contentcontainer" hx-swap="show:window:top" hx-push-url="true" class="inline-flex items-center hover:text-secondary">
-                                <span>Older: @Model.NextPost.Title</span>
-                                <i class='bx bx-right-arrow-alt text-xl ml-1'></i>
-                            </a>
-                        }
-                    }
-                </div>
-            </nav>
-        }
-
-        @* Compact Categories *@
-        <div class="pb-2 pt-2 print:hidden flex flex-wrap gap-1.5">
-            @foreach (var category in Model.Categories)
+            @if (Model.Categories.Any())
             {
-                <partial name="_Category" model="category"/>
+                <div class="post-tags print:hidden flex flex-wrap gap-1.5">
+                    @foreach (var category in Model.Categories)
+                    {
+                        <partial name="_Category" model="category"/>
+                    }
+                </div>
             }
         </div>
-
     </div>
-    <div class="prose article-body max-w-none py-2 mt-4" >
+    <div class="prose article-body max-w-none pb-2">
         @Html.Raw(Model.HtmlContent)
     </div>
     @if (Model.PreviousPost != null || Model.NextPost != null)

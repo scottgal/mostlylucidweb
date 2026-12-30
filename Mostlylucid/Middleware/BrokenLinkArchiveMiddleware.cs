@@ -145,7 +145,9 @@ public partial class BrokenLinkArchiveMiddleware(
                 if (!string.IsNullOrEmpty(html))
                 {
                     // Extract links and fire-and-forget background processing
-                    var allLinks = ExtractAllLinks(html, context.Request);
+                    var (start, end) = ContentRange(html);
+                    var content = html[start..end];
+                    var allLinks = ExtractAllLinks(content, context.Request);
                     var sourcePageUrl = context.Request.Path.Value;
 
                     if (allLinks.Count > 0)
@@ -200,7 +202,9 @@ public partial class BrokenLinkArchiveMiddleware(
                     // Replace broken links (fast string operations)
                     if (archiveMappings.Count > 0 || brokenWithoutArchive.Count > 0)
                     {
-                        html = ReplaceBrokenLinks(html, archiveMappings, brokenWithoutArchive, context.Request.Host.Host);
+                        var updated = ReplaceBrokenLinks(content, archiveMappings, brokenWithoutArchive, context.Request.Host.Host);
+                        if (updated != content)
+                            html = string.Concat(html.AsSpan(0, start), updated, html.AsSpan(end));
                     }
 
                     // Write processed response - OutputCache will cache this result
@@ -229,6 +233,15 @@ public partial class BrokenLinkArchiveMiddleware(
         }
 
         context.Response.Body = originalBodyStream;
+    }
+
+    // Full pages include shared navigation. Rewriting its anchors can override layout
+    // classes. HTMX delivers the content alone, without the layout's main element.
+    internal static (int Start, int End) ContentRange(string html)
+    {
+        var start = html.IndexOf("<main ", StringComparison.OrdinalIgnoreCase);
+        var end = html.LastIndexOf("</main>", StringComparison.OrdinalIgnoreCase);
+        return start >= 0 && end > start ? (start, end + "</main>".Length) : (0, html.Length);
     }
 
     private static bool ShouldProcessRequest(HttpContext context)

@@ -108,7 +108,6 @@
     class="bg-custom-light-bg dark:bg-custom-dark-bg ">
 <partial name="_Toast"  />
 <a class="skip-link" href="#contentcontainer">Skip to content</a>
-<partial name="_ResumeCallout" />
 <header class="site-header sticky top-0 z-40 container mx-auto print:!hidden" id="header">
     <div class="site-header-inner">
         <a href="/" class="header-brand" aria-label="mostlylucid home"
@@ -132,6 +131,9 @@
                hx-target="#contentcontainer" hx-swap="show:window:top" aria-label="Contact"
                data-umami-event="Contact Click" title="Contact">
                 <i class="bx bx-envelope" aria-hidden="true"></i><span class="header-link-label">Contact</span>
+            </a>
+            <a href="/resumes" class="header-control header-resumes" aria-label="Résumés" title="Résumés">
+                <i class="bx bx-file" aria-hidden="true"></i><span class="header-link-label">Résumés</span>
             </a>
             <a href="https://www.nuget.org/profiles/mostlylucid" class="header-control header-wide-link"
                target="_blank" rel="noopener noreferrer" data-umami-event="NuGet Click">NuGet</a>
@@ -167,10 +169,6 @@
         </div>
     </div>
 </header>
-@if (BlogConfig.Mode == Mostlylucid.Blog.BlogMode.Database)
-{
-    <div id="announcement-container" hx-get="/announcement/banner" hx-trigger="load" hx-swap="innerHTML"></div>
-}
 <span class="hidden btn btn-sm btn-active btn-disabled select select-primary select-sm
         text-sm text-gray-600 text-neutral-500 border rounded flex items-center
         justify-center min-w-[80px] pr-4 pt-0 mt-0 mr-2 btn-primary btn-outline
