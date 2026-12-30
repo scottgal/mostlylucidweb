@@ -231,9 +231,10 @@ public class BlogReconciliationService(
                             {
                                 var markdown = await File.ReadAllTextAsync(markdownFile, cancellationToken);
 
-                                await translateService.TranslateForAllLanguages(
+                                translateService.QueueMissingTranslation(
                                     new PageTranslationModel
                                     {
+                                        Language = language,
                                         OriginalFileName = markdownFile,
                                         OriginalMarkdown = markdown,
                                         Persist = true

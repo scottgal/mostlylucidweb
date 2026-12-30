@@ -967,3 +967,55 @@ a, button, input, select, summary { -webkit-tap-highlight-color: transparent; }
     .home-articles [data-blog-filters] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .home-articles .post-card { padding: .65rem 0; }
 }
+
+/* Keep prose readable while allowing interactive diagrams, code and tables to use the page. */
+#blogpost { min-width: 0; overflow-wrap: anywhere; }
+#blogpost > :first-child, #blogpost .article-body > :where(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6, nav, hr, dl) {
+    max-width: 46rem;
+    margin-inline: auto;
+}
+#blogpost .article-body {
+    font-size: clamp(1.0625rem, 1rem + .2vw, 1.125rem);
+    line-height: 1.7;
+    color: #243442;
+    --tw-prose-headings: #152c39;
+}
+.dark #blogpost .article-body {
+    color: #e1e7ee;
+    --tw-prose-headings: #f0f6fa;
+    --tw-prose-bold: #f0f6fa;
+}
+#blogpost .article-body :is(h1,h2,h3,h4) { color: var(--tw-prose-headings); text-wrap: balance; }
+#blogpost .article-body > p { margin-block: 1em; }
+#blogpost .article-body > :is(pre,table,figure:not(.article-app),.app-wide,.app-side,p:has(> img:only-child)) {
+    max-width: 64rem;
+    margin-inline: auto;
+}
+#blogpost .article-body > table { display: block; overflow-x: auto; overflow-wrap: normal; }
+#blogpost .article-body figcaption { max-width: 46rem; margin-inline: auto; color: #455a68; }
+.dark #blogpost .article-body figcaption { color: #c4d1df; }
+.dark #blogpost .article-body :where(p, li, figcaption, td) a:not(.btn) { color: #77ddd6; }
+#blogpost .article-body pre { overflow-wrap: normal; }
+
+/* Markdown app links. Keep the frame within the article even alongside a sidebar. */
+.prose .article-app {
+    margin: 2rem auto;
+    width: 100%;
+    max-width: 44rem;
+    container-type: inline-size;
+}
+.prose .article-app:is(.app-wide, .app-side) { max-width: none; }
+.prose .article-app iframe {
+    display: block;
+    margin: 0;
+    width: 100%;
+    border: 0;
+    border-radius: 0.85rem;
+}
+.prose .article-app figcaption { margin: .75rem 0; font-size: .95rem; line-height: 1.55; }
+.prose .article-app figcaption a { display: inline-block; font-weight: 600; }
+@container (min-width: 48rem) {
+    .prose .article-app.app-side iframe { width: 66%; display: inline-block; vertical-align: top; }
+    .prose .article-app.app-side figcaption { width: 30%; margin-left: 2%; display: inline-block; }
+}
+@media print { .article-app iframe { display: none !important; } }

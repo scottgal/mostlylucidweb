@@ -57,7 +57,7 @@
         </div>
         @if (Model.PreviousPost != null || Model.NextPost != null)
         {
-            <nav class="flex items-center justify-between text-sm text-primary dark:text-white my-2 print:hidden" aria-label="Post navigation">
+            <nav class="hidden sm:flex items-center justify-between text-sm text-primary dark:text-white my-2 print:hidden" aria-label="Post navigation">
                 <div>
                     @if (Model.PreviousPost != null)
                     {
@@ -108,7 +108,7 @@
         </div>
 
     </div>
-    <div class="prose  dark:text-white text-black  max-w-none  py-2 mt-4 sm:py-2" >
+    <div class="prose article-body max-w-none py-2 mt-4" >
         @Html.Raw(Model.HtmlContent)
     </div>
     @if (Model.PreviousPost != null || Model.NextPost != null)

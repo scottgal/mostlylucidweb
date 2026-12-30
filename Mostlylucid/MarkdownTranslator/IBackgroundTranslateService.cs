@@ -11,5 +11,6 @@ public interface IBackgroundTranslateService : IHostedService
     Task<List<Task<TaskCompletion>>> TranslateForAllLanguages(
         PageTranslationModel message);
 
+    void QueueMissingTranslation(PageTranslationModel message);
     Task TranslateAllFilesAsync();
 } 

@@ -70,7 +70,7 @@ COPY ./Umami.Net/ ./Umami.Net/
 # Install NPM dependencies (do this before the build step)
 # Note: package.json already copied with ./Mostlylucid/ above
 WORKDIR "/src/Mostlylucid"
-RUN npm install
+RUN npm ci --ignore-scripts
 
 # Build static assets (CSS/JS) using npm only once
 RUN npm run build

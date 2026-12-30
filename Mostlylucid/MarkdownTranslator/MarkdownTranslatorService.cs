@@ -202,6 +202,10 @@ public class MarkdownTranslatorService(
 
             var result = await response.Content.ReadFromJsonAsync<PostResponse>(cancellationToken: ct);
 
+            if (result?.translated == null || result.translated.Length != elements.Length ||
+                result.translated.Any(string.IsNullOrWhiteSpace))
+                throw new TranslateException("Incomplete translation batch", elements);
+
             logger.LogInformation("Translation took {Time} seconds", result.translation_time);
             return result.translated;
         }, cancellationToken);

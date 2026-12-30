@@ -36,7 +36,7 @@ public class TranslateDelegatedHandler : DelegatingHandler
         if(contentRequest.target_lang == "xx")
             return new HttpResponseMessage(HttpStatusCode.InternalServerError);
                 
-        var postResponse= new PostResponse("es", new[] {"Esto es una prueba"}, "en", 0.1f);
+        var postResponse= new PostResponse("es", contentRequest.text.Select(_ => "Esto es una prueba").ToArray(), "en", 0.1f);
         var content= new StringContent(JsonSerializer.Serialize(postResponse), Encoding.UTF8, "application/json");
         var response = new HttpResponseMessage(HttpStatusCode.OK);
         response.Content = content;

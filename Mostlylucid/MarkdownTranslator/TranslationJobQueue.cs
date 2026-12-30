@@ -51,7 +51,13 @@ public sealed class TranslationJobQueue
     /// Queue a translation. If one is already pending or in flight for the same post+language it is
     /// cancelled and its awaiters are completed - the newer content wins.
     /// </summary>
-    public TranslationJob Enqueue(PageTranslationModel model)
+    public TranslationJob Enqueue(PageTranslationModel model) => EnqueueCore(model, false)!;
+
+    // A periodic check can observe a missing file while a real edit is still translating.
+    // Never let that check cancel the active job, even if the source has since changed.
+    public bool EnqueueIfIdle(PageTranslationModel model) => EnqueueCore(model, true) != null;
+
+    private TranslationJob? EnqueueCore(PageTranslationModel model, bool onlyIfIdle)
     {
         var key = BuildKey(model);
         var job = new TranslationJob
@@ -61,18 +67,21 @@ public sealed class TranslationJobQueue
             Version = Interlocked.Increment(ref _version)
         };
 
-        var superseded = _pending.AddOrUpdate(key, job, (_, existing) =>
+        if (onlyIfIdle)
         {
-            Supersede(existing);
-            return job;
-        });
-
-        // AddOrUpdate returns the value now in the dictionary; if that is not our job another
-        // thread raced us and won, so ours is already stale before it ever ran.
-        if (!ReferenceEquals(superseded, job))
+            if (!_pending.TryAdd(key, job))
+            {
+                job.Dispose();
+                return null;
+            }
+        }
+        else
         {
-            Supersede(job);
-            return job;
+            _pending.AddOrUpdate(key, job, (_, existing) =>
+            {
+                Supersede(existing);
+                return job;
+            });
         }
 
         // Unbounded channel: TryWrite only fails once the writer is completed (shutdown).

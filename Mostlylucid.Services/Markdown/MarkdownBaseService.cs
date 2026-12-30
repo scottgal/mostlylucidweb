@@ -45,6 +45,7 @@ public class MarkdownBaseService
         }
 
         builder.Use<LinkRewriteExtension>();
+        builder.Use<ArticleAppExtension>();
 
         // Allow additional configuration
         configure?.Invoke(builder);

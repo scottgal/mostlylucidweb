@@ -17,7 +17,7 @@ services:
       - Analytics__User=${ANALYTICS_USER}
       - Analytics__Password=${ANALYTICS_PASSWORD}
       - ConnectionStrings__DefaultConnection=${POSTGRES_CONNECTIONSTRING}
-      - TranslateService__ServiceIPs=${EASYNMT_IPS}
+      - TranslateService__ServiceIPs=${EASYNMT_IPS:-http://easynmt:8000}
       - Serilog__WriteTo__0__Args__apiKey=${SEQ_API_KEY}
       - Markdown__MarkdownPath=${MARKDOWN_MARKDOWNPATH}
       - Markdown__MarkdownTranslatedPath=${MARKDOWN_MARKDOWNTRANSLATEDPATH}

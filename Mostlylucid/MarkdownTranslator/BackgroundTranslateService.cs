@@ -189,12 +189,15 @@ public class BackgroundTranslateService(
         return Task.FromResult(tasks);
     }
 
+    public void QueueMissingTranslation(PageTranslationModel message) => _queue.EnqueueIfIdle(message);
+
     public async Task TranslateAllFilesAsync()
     {
         try
         {
             var allMarkdownFiles = Directory.GetFiles(markdownConfig.MarkdownPath, "*.md");
-            var markdownFiles = allMarkdownFiles.Where(IsEnglishSourceFile).ToArray();
+            var markdownFiles = allMarkdownFiles.Where(IsEnglishSourceFile)
+                .OrderByDescending(File.GetLastWriteTimeUtc).ToArray();
 
             logger.LogInformation(
                 "Found {Count} English source files to translate (filtered from {Total} total .md files)",
@@ -462,6 +465,10 @@ public class BackgroundTranslateService(
                 ? scope.ServiceProvider.GetRequiredService<IMarkdownFileBlogService>()
                 : scope.ServiceProvider.GetRequiredService<IBlogViewService>();
             _ = await blogService.SavePost(slug, translateModel.Language, translatedMarkdown);
+
+            if (translateServiceConfig.Mode == AutoTranslateMode.SaveToDisk)
+                await FileHashHelper.RecordTranslationAsync(markdownConfig.MarkdownTranslatedPath,
+                    slug, translateModel.Language, translateModel.OriginalMarkdown);
 
             var vectorStoreService = scope.ServiceProvider.GetService<IVectorStoreService>();
             if (vectorStoreService != null)

@@ -12,6 +12,18 @@ public class TranslationJobQueue_Tests
         Persist = true
     };
 
+    [Fact]
+    public void ReconciliationDoesNotCancelPendingWorkOrQueueOtherLanguages()
+    {
+        var queue = new TranslationJobQueue();
+        var current = queue.Enqueue(Post("post.md", "fr", "new"));
+        Assert.False(queue.EnqueueIfIdle(Post("post.md", "fr", "stale")));
+        Assert.True(queue.TryClaim(current));
+        Assert.True(queue.EnqueueIfIdle(Post("post.md", "es", "new")));
+        Assert.Equal(2, queue.PendingCount);
+        queue.Complete();
+    }
+
     private static PageTranslationModel AdHoc(string language) => new()
     {
         OriginalFileName = "",

@@ -100,12 +100,16 @@ public class MarkdownBlogViewService(MarkdownConfig config, ILogger<MarkdownBlog
     public Task<bool> EntryExists(string slug, string language)
     {
         language = string.IsNullOrEmpty(language) ? Constants.EnglishLanguage : language;
-        return Task.FromResult(PageCacheHelper.GetPageCache().ContainsKey((slug, language)));
+        // The database-backed site also persists translations on disk. Its file-mode
+        // page cache may be empty even when every translation is up to date.
+        var path = language == Constants.EnglishLanguage
+            ? Path.Combine(MarkdownConfig.MarkdownPath, $"{slug}.md")
+            : Path.Combine(MarkdownConfig.MarkdownTranslatedPath, $"{slug}.{language}.md");
+        return Task.FromResult(File.Exists(path));
     }
 
     public async Task<bool> EntryChanged(string slug, string language, string hash)
     {
-        string fileName = "";
         var originalFileName = Path.Combine(MarkdownConfig.MarkdownPath, slug + ".md");
         var fileChanged = await originalFileName.IsFileChanged(MarkdownConfig.MarkdownTranslatedPath, language);
         return fileChanged;
@@ -118,13 +122,14 @@ public class MarkdownBlogViewService(MarkdownConfig config, ILogger<MarkdownBlog
             var outPath = Path.Combine(MarkdownConfig.MarkdownPath, slug + ".md");
             if (language != Constants.EnglishLanguage)
                 outPath = Path.Combine(MarkdownConfig.MarkdownTranslatedPath, $"{slug}.{language}.md");
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outPath))!);
             await File.WriteAllTextAsync(outPath, markdown);
             return await GetPost(slug, language) ?? new BlogPostViewModel();
         }
         catch (Exception e)
         {
             logger.LogError(e, "Error saving post {PostName}", slug);
-            return new BlogPostViewModel();
+            throw;
         }
     }
     
