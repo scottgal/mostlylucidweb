@@ -1180,6 +1180,28 @@ body.article-mode:has(#figure.dark){background:#0c1628}
 #figure .profileGrid span+span i{background:#9582ee88}
 #figure .profileGrid b{position:relative;padding-left:3px;font-variant-numeric:tabular-nums}
 @media(max-width:540px){#figure .profileGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#fextra .packCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr));gap:10px}
+#fextra .packCard{background:var(--card);border:1px solid var(--line);border-radius:12px;min-width:0;padding:10px}
+#fextra .packCard .packHeading{display:flex;justify-content:space-between;gap:4px;align-items:center}
+#fextra .packCard svg{max-width:435px;touch-action:pan-y;user-select:none}
+#fextra .packCard svg.orbit{cursor:grab;touch-action:none}
+#fextra .packCard svg.orbit:active{cursor:grabbing}
+#fextra .packResult{font-size:14px;font-weight:650;margin-top:4px}
+#fextra .packCard small,#fextra .packHint{color:var(--soft);font-size:12px}
+#fextra .packShelf{display:grid;gap:5px;grid-template-columns:repeat(auto-fit,minmax(min(92px,100%),1fr));margin-top:8px}
+#fextra .packShelf button{padding:5px 2px;line-height:1.4;white-space:normal;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+#fextra .packShelf button:disabled{opacity:1;cursor:default}
+#fextra .packShelf button[data-state=inside]{background:var(--tint)}
+#fextra .packShelf button[data-state=blocked]{border:2px solid #e07939;padding:4px 1px}
+#fextra .packShelf span{font-size:12px;color:var(--soft)}
+#fextra .packShelf svg{width:100%;max-width:85px;height:auto}
+#fextra .packStep{margin-left:auto;font-variant-numeric:tabular-nums}
+#fextra .packTray{margin-top:10px}
+#fextra .packActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-block:10px}
+#fextra .packActions button{min-height:34px}
+#fextra .packKey{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+#fextra .packCard .packPath{min-height:2.8em;line-height:1.4;font-size:13px;margin-top:6px}
+@media(max-width:520px){#fextra .packShelf{grid-template-columns:repeat(3,minmax(0,1fr))}#fextra .packStep{margin-left:0}}
 </style>
 <!-- Dagre start -->
 <script>
@@ -1386,7 +1408,20 @@ const BobaDefinition=(()=>{
    const o=fields(options),rows=m.entities;
    const size=(n,max)=>Number.isInteger(n)&&n>=1&&n<=max;
    const numeric=(e,k)=>valid(Number.isFinite(e.properties[k]),'Missing number '+e.id+'.'+k);
-   if(kind==='quadratic'){
+   if(kind==='packing'){
+    valid(rows.length>0 && rows.length<=12 && rows.every(e=>['w','d','h'].every(k=>size(e.properties[k],24))),
+     'Packing needs up to twelve boxes with integer w, d and h from 1 to 24.');
+    valid(['width','depth','height'].every(k=>size(o[k],24)),'Use integer tote dimensions from 1 to 24.');
+    for(const k of ['order','compare'])if(o[k]!==undefined){
+     const keys=typeof o[k]==='string'?o[k].trim().split(/\s+/):[];
+     valid(keys.length===rows.length&&new Set(keys).size===rows.length&&keys.every(id=>ids.has(id)),
+      'List each box ID once in '+k+'.');
+    }
+    for(const k of ['upright','compareUpright'])valid(o[k]===undefined||typeof o[k]==='boolean','Expected a boolean for '+k);
+    for(const k of ['left','right'])valid(o[k]===undefined||label(o[k]),'Give each packing comparison a short label.');
+    valid(o.start===undefined||o.start===0||size(o.start,rows.length),'Invalid initial packing step.');
+    valid(o.mode===undefined||['2d','3d'].includes(o.mode),'Choose 2d or 3d.');
+   }else if(kind==='quadratic'){
     valid(Number.isFinite(o.minimum)&&Number.isFinite(o.start)&&o.minimum!==o.start&&o.scale>0&&Number.isFinite(o.scale),'Supply minimum, positive scale and a different start.');
     for(const e of rows){
      numeric(e,'lr');
@@ -1422,7 +1457,7 @@ const BobaDefinition=(()=>{
     for(const e of rows.slice(0,rows.length-o.width+1))for(let i=0;i<o.filters;i++){
      numeric(e,o.prefix+i);valid(e.properties[o.prefix+i]>=0,'Use nonnegative window responses.')
     }
-   }else throw Error('Expected a quadratic, matrix, embedding, dag or window plot.')
+   }else throw Error('Expected a packing, quadratic, matrix, embedding, dag or window plot.')
   }
   if(m.display!==undefined){
    const d=fields(m.display);
@@ -1535,7 +1570,31 @@ const BobaDefinition=(()=>{
   });
   return {nodes,edges}
  }
- return {parse,serialize,state,project,embedding,trace}
+ // Match Warehouse.TryPack: first legal rotation at the first legal integer position.
+ function pack(rows, options, order, upright = options.upright, steps = order.length) {
+  const placed = [];
+  const {width,depth,height} = options;
+  for(const id of order.slice(0,steps)){
+   const item = rows.find(row => row.id === id);
+   const {w,d,h} = item.properties;
+   const rotations = [[w,d,h],[w,h,d],[d,w,h],[d,h,w],[h,w,d],[h,d,w]]
+    .filter(([, ,z]) => !upright || z === h);
+   let match;
+   scan: for(let z=0; z<height; z++)
+    for(let y=0; y<depth; y++)
+     for(let x=0; x<width; x++)
+      for(const [a,b,c] of rotations){
+       if(x+a>width || y+b>depth || z+c>height)continue;
+       if(placed.some(p => x<p.x+p.w && p.x<x+a && y<p.y+p.d && p.y<y+b && z<p.z+p.h && p.z<z+c))continue;
+       match = {id,x,y,z,w:a,d:b,h:c};
+       break scan;
+      }
+   if(!match)return {placed,failed:id};
+   placed.push(match);
+  }
+  return {placed,failed:null};
+ }
+ return {parse,serialize,state,project,embedding,trace,pack}
 })();
 if(typeof module!=='undefined')module.exports=BobaDefinition;
 
@@ -1785,6 +1844,216 @@ function showBobaPlot(root, model, plot, focus){
   if(gradients)gradients.onchange=highlight;
   direction.onchange=pick.onchange=highlight;
   highlight()
+ }
+ if(plot.kind==='packing'){
+  const palette=['#008a82','#df7b29','#6763c7','#347dbb','#cf4772','#80a137','#b573cb','#008ea7','#875e46','#47ab73','#b14a44','#62809c'];
+  const byId=id=>rows.find(r=>r.id===id);
+  const colour=id=>palette[rows.findIndex(r=>r.id===id)];
+  const parseOrder=s=>s?s.trim().split(/\s+/):rows.map(e=>e.id);
+  const initial=parseOrder(opts.order);
+  const comparison=!!opts.compare;
+  const bin=[opts.width,opts.depth,opts.height];
+  let order=initial.slice(), step=opts.start??(comparison?rows.length:0);
+  let flat=opts.mode==='2d', layer=0, angle=-.99, elevation=.52;
+  const svgNode=(parent,tag,attributes)=>{
+   const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+   for(const [key,value] of Object.entries(attributes))node.setAttribute(key,value);
+   parent.append(node);
+   return node;
+  };
+  function button(parent,text,action){
+   const b=add(parent,'button',text);
+   b.type='button';
+   b.onclick=action;
+   return b;
+  }
+  const space=button(controls,'3D',()=>{flat=false;update()});
+  const slices=button(controls,'2D layers',()=>{flat=true;update()});
+  const level=choose('Layer',Array.from({length:bin[2]},(_,i)=>'Z = '+i),0);
+  level.onchange=()=>{layer=Number(level.value);update()};
+  const hint=add(controls,'span','','packHint');
+  const cards=add(stage,'div',null,'packCards');
+  const makeCard=(heading,upright)=>{
+   const card=add(cards,'div',null,'packCard');
+   const top=add(card,'div',null,'packHeading');
+   add(top,'strong',heading);
+   add(top,'small',bin.join(' × '));
+   const svg=svgNode(card,'svg',{viewBox:'0 0 340 256',role:'img'});
+   const status=add(card,'div','','packResult');
+   const path=add(card,'div','','packPath');
+   let drag;
+   svg.onpointerdown=e=>{
+    if(flat)return;
+    svg.setPointerCapture(e.pointerId);
+    drag=[e.clientX,e.clientY,angle,elevation];
+   };
+   svg.onpointermove=e=>{
+    if(!drag||flat)return;
+    angle=drag[2]+(e.clientX-drag[0])*.013;
+    elevation=Math.min(1.48,Math.max(.08,drag[3]+(e.clientY-drag[1])*.01));
+    redraw();
+   };
+   svg.onlostpointercapture=()=>{drag=null};
+   svg.onkeydown=e=>{
+    if(flat||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+    e.preventDefault();
+    angle+=e.key==='ArrowLeft'?-.18:e.key==='ArrowRight'?.18:0;
+    elevation=Math.min(1.48,Math.max(.08,elevation+(e.key==='ArrowUp'?.12:e.key==='ArrowDown'?-.12:0)));
+    redraw();
+   };
+   return {svg,status,path,upright};
+  };
+  const panels=[makeCard(opts.left||'Tote',!!opts.upright)];
+  if(comparison)panels.push(makeCard(opts.right||'Comparison',opts.compareUpright??!!opts.upright));
+  const actions=add(stage,'div',null,'packActions');
+  const empty=button(actions,'Empty',()=>{step=0;order=initial.slice();update()});
+  const back=button(actions,'Back',()=>{step--;update()});
+  const next=button(actions,'Next',()=>{step++;update()});
+  const finish=button(actions,comparison?'Show both':'Finish',()=>{step=rows.length;update()});
+  if(!comparison)button(actions,'Catalogue order',()=>{order=initial.slice();step=rows.length;update()});
+  const progress=add(actions,'span','','packStep');
+  const shelf=add(stage,'div',null,'packShelf');
+  const toys=rows.map(row=>{
+   const b=button(shelf,'',()=>{
+    const index=panels[0].placed.length;
+    order.splice(order.indexOf(row.id),1);
+    order.splice(index,0,row.id);
+    step=index+1;
+    update();
+   });
+   const icon=svgNode(b,'svg',{viewBox:'0 0 94 74','aria-hidden':'true'});
+   const name=add(b,'strong',row.name);
+   const key=document.createElement('i');
+   key.className='packKey';key.style.background=colour(row.id);name.prepend(key);
+   const {w,d,h}=row.properties;
+   add(b,'span',[w,d,h].join(' × '));
+   const state=add(b,'span','');
+   b.dataset.box=row.id;
+   return {b,icon,state,row};
+  });
+
+  // The camera looks at the centre of the tote. All positions are in grid units.
+  function draw3d(svg,boxes,mini=false){
+   svg.replaceChildren();
+   const [W,D,H]=bin;
+   const a=mini?-.99:angle, e=mini?.52:elevation;
+   const cos=Math.cos(a),sin=Math.sin(a);
+   const eye=[cos*Math.cos(e),sin*Math.cos(e),Math.sin(e)];
+   const scale=mini?Math.min(60/Math.max(...rows.map(r=>r.properties.h)),76/Math.max(...rows.map(r=>r.properties.w+r.properties.d)),65/Math.max(...rows.map(({properties:p})=>p.h+.42*(p.w+p.d)))):Math.min(302/Math.hypot(W,D),222/Math.hypot(W,D,H));
+   const centre=mini?[boxes[0].w/2,boxes[0].d/2,boxes[0].h/2]:[W/2,D/2,H/2];
+   function project(point){
+    const [x,y,z]=point.map((v,i)=>v-centre[i]);
+    return [(mini?47:170)+scale*(-sin*x+cos*y),
+            (mini?37:128)+scale*((x*cos+y*sin)*Math.sin(e)-z*Math.cos(e))];
+   }
+   function line(p,q,opacity=0.42,dash=''){
+    const [x1,y1]=project(p),[x2,y2]=project(q);
+    svgNode(svg,'line',{x1,y1,x2,y2,stroke:'var(--soft)','stroke-opacity':opacity,'stroke-dasharray':dash});
+   }
+   const polygon=(node,points,fill,stroke,opacity=1)=>svgNode(node,'polygon',{
+    points:points.map(p=>project(p).join(',')).join(' '),fill,stroke,'stroke-linejoin':'round','fill-opacity':opacity
+   });
+   const rim=z=>[[0,0,z],[W,0,z],[W,D,z],[0,D,z]];
+   if(!mini){
+    polygon(svg,rim(0),'var(--tint)','var(--line)',.6);
+    for(let i=0;i<=W;i++)line([i,0,0],[i,D,0],.32);
+    for(let i=0;i<=D;i++)line([0,i,0],[W,i,0],.32);
+    for(const [x,y] of rim(0))line([x,y,0],[x,y,H]);
+   }
+   // Paint the exposed unit faces from far to near. Adjacent grid cells cannot
+   // obscure each other unless their order along the camera ray agrees on all axes.
+   const cells=new Map(), faces=[];
+   const key=(x,y,z)=>x+32*y+1024*z;
+   for(const b of boxes)for(let x=b.x;x<b.x+b.w;x++)for(let y=b.y;y<b.y+b.d;y++)for(let z=b.z;z<b.z+b.h;z++)
+    cells.set(key(x,y,z),b.id);
+   for(const [index,id] of cells){
+    const xyz=[index%32,(index>>5)%32,index>>10];
+    const distance=xyz.reduce((sum,v,i)=>sum+v*eye[i],0);
+    for(let axis=0;axis<3;axis++){
+     const side=eye[axis]>0?1:-1;
+     if(cells.has(index+side*(1<<(axis*5))))continue;
+     faces.push({xyz,distance,id,axis,side});
+    }
+   }
+   faces.sort((a,b)=>a.distance-b.distance);
+   for(const {xyz,id,axis,side} of faces){
+    const points=[[0,0],[1,0],[1,1],[0,1]].map(([u,v])=>{
+     const p=xyz.slice();
+     p[axis]+=side>0?1:0;
+     p[(axis+1)%3]+=u;p[(axis+2)%3]+=v;
+     return p;
+    });
+    const face=polygon(svg,points,colour(id),colour(id));
+    face.style.filter='brightness('+[.74,.93,1.18][axis]+')';
+    face.setAttribute('stroke-width','.65');
+    svgNode(face,'title',{}).textContent=byId(id).name;
+    if(!mini)polygon(svg,points,'none','#ffffff32').setAttribute('pointer-events','none');
+   }
+   if(!mini){
+    const top=rim(H);
+    top.forEach((p,i)=>line(p,top[(i+1)%4],.86,'4 3'));
+    for(const [x,y] of rim(0))if((x===W)===(cos>0)&&(y===D)===(sin>0))line([x,y,0],[x,y,H],.8,'4 3');
+   }
+  }
+  function draw2d(svg,boxes){
+   svg.replaceChildren();
+   const [w,d]=bin, u=Math.min(292/w,220/d), x0=170-w*u/2,y0=128-d*u/2;
+   for(let x=0;x<w;x++)for(let y=0;y<d;y++){
+    const b=boxes.find(b=>b.x<=x&&x<b.x+b.w&&b.y<=y&&y<b.y+b.d&&b.z<=layer&&layer<b.z+b.h);
+    const cell=svgNode(svg,'rect',{x:x0+x*u,y:y0+(d-y-1)*u,width:u,height:u,fill:b?colour(b.id):'var(--tint)',stroke:'var(--card)'});
+    if(b)svgNode(cell,'title',{}).textContent=byId(b.id).name;
+   }
+   for(const b of boxes.filter(b=>b.z<=layer&&layer<b.z+b.h)){
+    const name=byId(b.id).name;
+    const vertical=b.d>b.w;
+    const x=x0+(b.x+b.w/2)*u,y=y0+(d-b.y-b.d/2)*u;
+    const text=svgNode(svg,'text',{x,y,transform:'rotate('+(vertical?-90:0)+' '+x+' '+y+')',
+     'text-anchor':'middle','dominant-baseline':'central',fill:'white',stroke:'#152537','stroke-width':2.5,
+     'paint-order':'stroke','font-weight':700,'font-size':Math.min(14,u*.63,1.55*u*Math.max(b.w,b.d)/name.length)});
+    text.textContent=name;
+   }
+  }
+  function redraw(){
+   for(const panel of panels){
+    const {svg,placed}=panel;
+    if(flat)draw2d(svg,placed);else draw3d(svg,placed);
+   }
+  }
+  function update(){
+   space.ariaPressed=String(!flat);slices.ariaPressed=String(flat);
+   level.parentElement.hidden=!flat;
+   hint.textContent=flat?'Z = 0 is the floor.':'Drag to rotate or use the arrow keys.';
+   for(const [i,panel] of panels.entries()){
+    const {placed,failed}=BobaDefinition.pack(rows,opts,i?parseOrder(opts.compare):order,panel.upright,step);
+    Object.assign(panel,{placed,failed});
+    panel.svg.classList.toggle('orbit',!flat);
+    panel.svg.setAttribute('tabindex',flat?'-1':'0');
+    const names=placed.map(b=>byId(b.id).name);
+    panel.status.textContent=failed?'Blocked at '+byId(failed).name:placed.length===rows.length?'All '+rows.length+' fit':placed.length+' of '+rows.length+' packed';
+    panel.path.textContent=names.join(' → ')||'Empty tote';
+    panel.svg.setAttribute('aria-label',[flat?'Layer '+layer:'3D tote',panel.status.textContent,panel.path.textContent].join('. '));
+   }
+   redraw();
+   for(const {b,icon,state,row} of toys){
+    const index=panels[0].placed.findIndex(box=>box.id===row.id);
+    const blocked=panels[0].failed===row.id;
+    b.disabled=comparison||index>=0;
+    b.dataset.state=comparison?'legend':index>=0?'inside':blocked?'blocked':'ready';
+    state.textContent=comparison?'':index>=0?'Placed '+(index+1):blocked?'Blocked':'Place next';
+    if(!icon.childElementCount)draw3d(icon,[{...row.properties,id:row.id,x:0,y:0,z:0}],true);
+   }
+   const stopped=panels.every(p=>p.failed||p.placed.length===rows.length);
+   const reached=Math.max(...panels.map(p=>p.placed.length+(p.failed?1:0)));
+   step=reached;
+   back.disabled=empty.disabled=step===0;
+   finish.disabled=next.disabled=stopped;
+   progress.textContent='Step '+step+' / '+rows.length;
+   const p=panels[0];
+   note.textContent=comparison?panels.map(panel=>panel.status.textContent).join(' · '):
+    p.failed?byId(p.failed).name+' has no legal position after these '+p.placed.length+' placements. Try another box or go back.':
+    stopped?'Every box is inside the tote and no two boxes overlap.':'Pick a box below the tote, or use Next to follow the current order.';
+  }
+  return update();
  }
  if(plot.kind==='dag')return drawDag();
  if(plot.kind==='quadratic'){
