@@ -3,14 +3,22 @@
 
 @if (Model.languages != null && Model.languages.Length > 1)
 {
-    <div class="inline-flex flex-wrap items-center gap-1 px-1.5 py-0.5 bg-grey-lighter/50 dark:bg-gray-800 rounded-full border border-grey-light/30 dark:border-grey-dark/30">
-        @foreach (var language in Model.languages)
-        {
-            var active = language == Model.selectedLanguage
-                ? "opacity-100 ring-1 ring-blue-500 dark:ring-blue-400 scale-105"
-                : "opacity-50 hover:opacity-90 hover:scale-105";
-
-            <div class="tooltip" data-tip="@language.ConvertCodeToLanguage()">
+    <details class="post-languages" x-data="{}"
+             x-on:click.outside="$el.open = false"
+             x-on:keydown.escape.stop="$el.open = false; $refs.trigger.focus()"
+             x-on:focusout="if ($event.relatedTarget && !$el.contains($event.relatedTarget)) $el.open = false">
+        <summary x-ref="trigger" aria-label="Available languages (@Model.languages.Length)" title="Available languages">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <ellipse cx="12" cy="12" rx="4.5" ry="10" />
+                <path d="M2 12h20" />
+            </svg>
+            @Model.languages.Length
+        </summary>
+        <div class="post-language-options">
+            @foreach (var language in Model.languages)
+            {
+                var selected = language == Model.selectedLanguage;
                 <a hx-controller="Blog"
                    hx-action="Language"
                    hx-route-slug="@Model.slug"
@@ -19,19 +27,17 @@
                    hx-target="#contentcontainer"
                    hx-swap="show:window:top"
                    hx-push-url="true"
+                   hreflang="@language"
+                   aria-current="@(selected ? "page" : null)"
                    onclick="saveLanguagePreference('@language')"
-                   href="@Url.Action("Language", "Blog", new { slug = Model.slug, language })"
-                   class="inline-flex items-center justify-center min-w-7 min-h-8 rounded @active transition-all duration-200 hover:-translate-y-0.5">
-                    <img src="~/img/flags/@(language).svg"
-                         width="18"
-                         height="12"
-                         asp-append-version="true"
-                         alt="@language.ConvertCodeToLanguage()"
-                         class="rounded shadow-sm" />
+                   href="@Url.Action("Language", "Blog", new { slug = Model.slug, language })">
+                    <img src="~/img/flags/@(language).svg" width="18" height="12"
+                         asp-append-version="true" alt="" loading="lazy" />
+                    <bdi>@language.ConvertCodeToLanguage()</bdi>
                 </a>
-            </div>
-        }
-    </div>
+            }
+        </div>
+    </details>
 }
 
 <script>

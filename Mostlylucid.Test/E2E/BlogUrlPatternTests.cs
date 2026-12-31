@@ -193,7 +193,7 @@ public class BlogUrlPatternTests : E2ETestBase
 
         // Act - Check language flag links
         var flagLinks = await EvaluateFunctionAsync<string[]>(@"() => {
-            const links = document.querySelectorAll('.tooltip a[hx-get^=""/blog/""]');
+            const links = document.querySelectorAll('.post-language-options a[hx-get^=""/blog/""]');
             return Array.from(links).map(a => a.getAttribute('hx-get'));
         }");
 

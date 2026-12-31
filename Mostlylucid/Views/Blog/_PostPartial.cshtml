@@ -10,16 +10,12 @@
             @Model.Title
         </h2>
 
-        @* Language Flags - Compact capsule right after title *@
-        @if (Model.Languages.Length > 1)
-        {
-            var languageModel = (Model.Slug, Model.Languages, Model.Language);
-            <div class="pb-2">
-                <partial name="_LanguageFlags" model="languageModel"/>
-            </div>
-        }
-
         <div class="post-meta flex flex-wrap items-center gap-x-2 gap-y-2">
+            @if (Model.Languages.Length > 1)
+            {
+                var languageModel = (Model.Slug, Model.Languages, Model.Language);
+                <partial name="_LanguageFlags" model="languageModel"/>
+            }
             <p class="pr-2 font-body text-sm font-light text-primary dark:text-white">
                 @Model.PublishedDate.ToString("D")
             </p>
