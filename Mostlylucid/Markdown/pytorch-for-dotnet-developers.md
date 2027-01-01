@@ -2,7 +2,7 @@
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
-*Updated 1 January 2027. Try fitting sixteen parts of a model railway on a single build plate.*
+*Updated 1 January 2027. Added a worked comparison between a C# rule and a prediction learnt from examples.*
 
 <hidden/>
 
@@ -10,14 +10,22 @@
 
 <!--category-- PyTorch, .NET, C#, Python, Machine Learning, 3D Printing, Boba, ONNX -->
 
-I'd quite like to go to bed.
+We're very good at writing code that follows instructions. **How do we write code that guesses?**
 
-I've got a station, a footbridge, a coach, a signal gantry and another twelve bits of a model railway to print. If I can get the lot onto one build plate I've got one print job. If I can't, I'm coming back to set up an entire second run for a lamp post.
+In C# you normally write down the rules that turn an input into an answer. With a neural network you can give it examples of the inputs and the answers, then train it to discover the patterns that connect them.
 
-Here's the layout my neural network suggested for Northbridge. Drag it round. Pick **1–25** to see what touches the plate, then **76–100** to see what's up in the air.
+**A guess is what you get when you apply those learnt patterns to a new input.**
+
+Take a 3D printer. Given a set of parts and their positions, you can write a C# function to check whether they fit on the build plate. Check the edges. Check for collisions. Return `true` or `false`.
+
+Now take away the positions.
+
+The check still works. It just can't tell you which arrangement to try first. Could a function learn to make that choice from the results of a few thousand previous attempts?
+
+That's what we'll build in this series. Here's the finished example, **Printer Packer**. A model trained in PyTorch picked the strategy, then C# worked out where to put all sixteen parts of a model railway. The interactive version below runs the same placement rules in your browser.
 
 ```boba
-model "Northbridge · the overnight print"
+model "Northbridge · sixteen parts on one plate"
 display {"view":"Build plate"}
 p0:Part "Station" {"layers": "####/####/####|####/####/####|####/####/####|..../####/...."}
 p1:Part "Signal" {"layers": "##../##..|.#../.#..|.#../.#..|####/####"}
@@ -38,13 +46,13 @@ p22:Part "Hut" {"layers": "###/###/###|###/###/###|.../###/..."}
 plot printer "Build plate" {"width": 13, "depth": 10, "plan": 2}
 ```
 
-Now change **Volume · 180°** to **Outline · 90°**. Same printer. Same parts. I've got a van, a clock and a lamp left over. Press **Replay ★** to get them back in.
+Change **Volume · 180°** to **Outline · 90°**. The second strategy leaves the van, clock and lamp off the plate. Press **Replay ★** to restore the model's choice. Drag the plate to rotate it, or choose a range of layers to see how the parts share space at different heights.
 
-I've called this little game **Printer Packer**. By the end of the series you'll have trained the model behind the star, run it from C# and had a go at beating it.
+> **What is PyTorch?** PyTorch is an open source library for building and training machine learning models. You define a function with adjustable parameters and a way to measure its errors. PyTorch calculates how each parameter affects the error. An optimiser uses that information to update the parameters.
 
-There are two bets here. Can I teach a model to find a layout faster than my existing C# search? And if I do, will I actually save myself a second print? I've got a stopwatch for the first question. Keep an eye on the lamp for the second.
+Learning from the examples is **training**. Using the trained function to make a prediction is **inference**. A guess can be deterministic. You can get exactly the same suggestion every time you call the function and still have to check whether it works.
 
-> **What's PyTorch?** It's an open source library for building and training machine learning models. I use its Python API to write a function with some adjustable numbers in it. I give it examples, measure how far out its answers are and use PyTorch to work out how to adjust those numbers. Calling the trained function to make a prediction is **inference**.
+We'll start with one adjustable number, train a neural network to choose between twelve strategies and run it in ASP.NET Core. At the end we'll measure two things separately. How often does the first guess work? How much time does it save once you include the cost of making it?
 
 <details>
 <summary>PyTorch for .NET Developers · Printer Packer</summary>
@@ -53,7 +61,7 @@ There are two bets here. Can I teach a model to find a layout faster than my exi
 - [2. Choosing a 3D Printer Layout With a PyTorch Classifier](/blog/pytorch-for-dotnet-developers-classification)
 - [3. Teaching PyTorch About 3D Printer Parts With Embeddings](/blog/pytorch-for-dotnet-developers-embeddings)
 - [4. Teaching a Neural Network to Manage 3D Printer Layouts](/blog/pytorch-for-dotnet-developers-custom-networks)
-- [4.5. Printer Packer. Can You Fit More Parts on a Build Plate Than My Neural Network?](/blog/pytorch-for-dotnet-developers-playing-tetris)
+- [4.5. Printer Packer. Can You Improve a Neural Network’s 3D Print Layout?](/blog/pytorch-for-dotnet-developers-playing-tetris)
 - [5. Fine-Tuning a Neural Network for a Smaller 3D Printer Build Plate](/blog/pytorch-for-dotnet-developers-fine-tuning)
 - [6. Running a PyTorch Model in ASP.NET Core. Does It Save Time Planning 3D Prints?](/blog/pytorch-for-dotnet-developers-deployment)
 
@@ -61,27 +69,31 @@ There are two bets here. Can I teach a model to find a layout faster than my exi
 
 [TOC]
 
-## I can write the check. Where do I get the guess?
+## Where does a prediction belong in a C# application?
 
-Give me the positions of sixteen parts and I can tell you whether any two of them want the same bit of plastic in the same place. If I ask the same question tomorrow I'll get the same answer.
+Suppose the application already knows how to try twelve different layouts. The simplest implementation runs them in a fixed order until one works.
 
-What I'd struggle to write is the line just before the check.
+A model can change the order without changing any of the checks.
 
 ```csharp
-var firstThingToTry = SuggestLayout(parts, plate);
+foreach (var strategy in SuggestOrder(parts, plate))
+{
+    var layout = TryPlace(parts, plate, strategy);
+    if (layout.IsComplete) return layout;
+}
 ```
 
-Start with the biggest piece? Biggest how? The gantry takes up very little space on the plate. There's a great long beam at the top of it. Do I put it in early while I've got plenty of room, or see if it'll straddle something I've already placed?
+Start with the biggest part? The signal gantry has a long beam but only two narrow feet. The wagon takes up more space on the plate but might fit under the beam. Even defining *biggest* involves a choice.
 
-I could write rules for every combination I run into. I've also got a perfectly good source of examples. Let the code try different ways of arranging parts, keep the results and see if I can **learn which one to try first**.
+When the rules are easy to express, write them. A specialised model is worth investigating when the choice depends on many interacting inputs, you can get enough examples cheaply, and a good suggestion saves work. Here the existing placement code can generate and mark its own training examples.
 
-A trained model can be perfectly deterministic too. The difference is that I know how to check its answer and I don't know how to guarantee it'll give me a good one.
+There's a useful pattern here for other AI applications. You can let a model propose the next step and keep the decision about whether to accept it in code you can test. A poor suggestion costs an extra attempt. It can't authorise two parts to occupy the same space.
 
-## What exactly did the network do up there?
+## What does the model predict?
 
-The neural network has never drawn a railway station. All it gave me was twelve numbers.
+The model returns twelve numbers. Each is a score for one way of filling the plate.
 
-I've written twelve ways of filling the plate. Pick a rule for deciding which part goes next and an angle to try first. For each part I walk along the front of the plate, then the next row back, trying four quarter turns wherever there's room. As soon as it fits, it stays there. If I can't place a part I stop that attempt.
+Choose a rule for deciding which part comes next and an angle to try first. For each part the code scans the plate from the front row to the back, moving left to right. At each position it tries up to four quarter turns. The first legal placement stays put. If there's no room for a part, that attempt ends.
 
 | Order the parts by | What comes first? |
 |---|---|
@@ -90,21 +102,42 @@ I've written twelve ways of filling the plate. Pick a rule for deciding which pa
 | Base | Most cells touching the plate |
 | Length | Longest horizontal side |
 
-Each rule can start at 0°, 90° or 180°. The other three angles still get a go. That's four times three possible suggestions. I could add a fourth starting angle. I stopped at twelve strategies so I could afford to try every one on every example.
+Each rule has three starting angles, 0°, 90° and 180°. A strategy starting at 180° tries 180°, 270°, 0° and 90° in that order. Four rules times three starting angles give twelve strategies. That's a deliberately small search space so we can test every suggestion.
 
-The model gave **Volume · 180°** the highest score for Northbridge. My C# worked out where each part went. [Boba](/blog/dimensional-entities) replays that algorithm in the browser using the recorded choice. You can change its mind.
+For this job, Northbridge, the model gave **Volume · 180°** the highest score. [Boba](/blog/dimensional-entities) uses that recorded prediction and recalculates the positions when you change the strategy.
 
-### A small printer and a fairly large simplification
+The example uses a synthetic catalogue of 24 parts. Each reserved cell measures 5 mm on each side, including any clearance allowed for in the design. The plate is 13 by 10 cells, or 65 × 50 mm. Parts can rotate on the plate but must stay upright.
 
-I made up 24 miniature parts. Each reserved cell is five millimetres across. The plate has 13 by 10 cells, so I've got 65 × 50 mm to play with. A cell includes whatever clearance I've allowed for. I'm assuming fixed upright parts that can turn on the plate.
+In these simplified shapes the outline stays constant for 25 consecutive print layers at 0.2 mm each. Four bands take us up to 20 mm. This lets us study placement without needing a slicer. The example doesn't generate toolpaths or check whether a real part needs supports.
 
-I use the same outline for 25 consecutive layers at 0.2 mm each. Four different outlines get me to 20 mm. A real slicer has actual meshes, supports, tolerances and toolpaths to worry about. This is a placement experiment. Please don't order a model railway on the strength of it.
+## What does learning a rule look like?
 
-There's an interesting trap in **1–25**. Empty space there might have a gantry across it higher up. We'll come back to that.
+Take one part, the footbridge. Here are the results of actually running two strategies on the 3,600 training jobs.
+
+| Parts in the job | Volume · 0° worked | Outline · 90° worked |
+|---|---:|---:|
+| Includes a footbridge | 1,110 of 2,328 | **1,296 of 2,328** |
+| No footbridge | **642 of 1,272** | 621 of 1,272 |
+
+You could turn that observation into a rule in C#.
+
+```csharp
+return parts.Contains(Part.Footbridge)
+    ? Strategy.Outline90
+    : Strategy.Volume0;
+```
+
+That's a testable guess. What if the job includes a footbridge **and** a gantry? Does it make a difference if there's a wagon that fits under the bridge? How many combinations would you need to check before you could write the next branch?
+
+With a neural network you still write the code that decides whether a layout is legal. You also choose what information goes in and how to measure a wrong prediction. **The network learns how to combine the evidence.** Nobody gives it that `if` statement.
+
+The learnt relationship usually ends up distributed across many weights. You might never get a readable rule back. The footbridge could even be a clue about the other parts that tend to appear alongside it. The way to check whether a pattern is useful is to make predictions on jobs the network hasn't trained on.
+
+We'll come back to this exact rule in [Part 4](/blog/pytorch-for-dotnet-developers-custom-networks) and see how the network compares.
 
 ## Why would a .NET developer use PyTorch when there's ONNX?
 
-If somebody sent me a trained network which already did this, I'd start with ONNX Runtime in C#. There's one in the download. You can run it now.
+If you already have a trained ONNX model that solves your problem, you can run it directly from C# with ONNX Runtime. Try that first with the supplied model.
 
 [Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v1/printer-packer.zip), unpack it and open a terminal in the folder with `Plate.csproj`. You'll need the .NET 10 SDK.
 
@@ -113,26 +146,26 @@ dotnet run -c Release -- generate
 dotnet run -c Release -- bench
 ```
 
-The first command makes my examples. The second compares the supplied models against a fixed list of the most successful strategies. `serve` starts the ASP.NET Core version. There's no Python process to keep alive in production.
+The first command generates the example jobs. The second compares the supplied models with a fixed list of the most successful strategies. The `serve` command starts the ASP.NET Core version. Neither inference nor benchmarking requires Python.
 
-My problem was getting hold of a model trained on *my* 24 parts, *my* twelve routines and all the peculiar decisions I'd made writing them. That's where I used PyTorch.
+Where does the trained model come from? An existing model would need to understand this catalogue and predict the behaviour of these particular twelve C# routines. PyTorch lets us train one for that purpose.
 
-| What I've got | What I'd try |
+| Starting point | Approach to try |
 |---|---|
 | A handful of quick checks | Run them all in C# and time it |
 | A table of measurements and known outcomes | Try an ML.NET classifier as a baseline |
 | A trained ONNX model | Run it with Microsoft.ML.OnnxRuntime |
-| A need to experiment with what a product ID means and which weights to retrain | PyTorch, or TorchSharp if I want to stay in C# |
+| Custom part representations or fine-tuning | PyTorch, or TorchSharp to keep the training code in C# |
 
-If modelling this took me a month and I could write a good enough rule by lunchtime, I'd have my answer. The reason it's worth a go here is that I've already got the expensive bit of the training setup. My own code can mark every attempt, including the failures.
+The engineering question is whether training and maintaining a small model costs less than designing and maintaining a set of special cases. Start with a simple baseline. If sorting by past success already gets you the result cheaply enough, a more accurate model still has to justify its cost.
 
-I'm using Python because I can change the training code, inspect the numbers and export the result without rewriting the C# that places the parts. You can do the whole thing on a CPU.
+We'll use the Python API for training and export the result to ONNX. You can do the whole exercise on a CPU.
 
 ## Where's the line that teaches it anything?
 
-Start with a considerably less ambitious question. If I always put the most plastic on the plate first, starting at zero degrees, how often do I get all sixteen parts in?
+Start with one question about a single strategy. If the placement code always tries **Volume · 0°**, what fraction of jobs will it complete?
 
-In the first twenty jobs I tried, eleven worked. With Python 3.11 you can check that before installing PyTorch. Run this in the sample folder after `generate`.
+The first twenty standard jobs include eleven successes. You can check that with Python 3.11 before installing PyTorch. Run this in the sample folder after `generate`.
 
 ```python
 import json
@@ -144,9 +177,9 @@ first_twenty = jobs[:40:2]
 print(sum(job["counts"][0] == 16 for job in first_twenty))
 ```
 
-Each job has two rows, one for each plate width. `[:40:2]` means start at the beginning, stop before row 40 and take every second row. In C# I'd write `jobs.Take(40).Where((job, i) => i % 2 == 0)`. The comparison gives me a Boolean. Python counts `True` as one when I add them up.
+Each selection has two rows, one for each plate width. `[:40:2]` starts at the beginning, stops before row 40 and takes every second row. In C# that's `jobs.Take(40).Where((job, i) => i % 2 == 0)`. Python counts `True` as one when adding the comparison results.
 
-I'll start by guessing a quarter. That means I expect five successes. I'm out by six.
+Start with a guess of 25%. That predicts five successes. The observed result is eleven. How do we get from the difference of six to a better guess?
 
 With Python 3.11 installed, create a virtual environment in the same directory as before.
 
@@ -173,13 +206,13 @@ for step in range(4):
     optimiser.step()
 ```
 
-A **tensor** is a collection of numbers with a shape. That one's a single number. Later I'll have a table of parts and a batch of print jobs. `requires_grad=True` asks PyTorch to keep track of what I do to the number so it can calculate a derivative.
+A **tensor** holds numbers and has a shape. This one holds a single number. Later we'll use tensors for tables of parts and batches of jobs. `requires_grad=True` tells PyTorch to track the operations on this value so it can calculate a derivative.
 
-`[rate]` is a list containing the tensor itself. Think `new[] { rate }` where `rate` is an object. I've given the optimiser a reference to the very thing I want it to change. `.item()` gets the value out for printing. `** 2` squares it. The indentation does the job of the braces.
+`[rate]` is a list containing the tensor itself. Think `new[] { rate }` where `rate` is an object. The optimiser gets a reference to the object it will change. `.item()` extracts the value for printing. `** 2` squares it. The indentation does the job of the braces.
 
-**Training** is the repeated exercise of making a prediction, scoring the mistake and changing something. The score I'm trying to minimise is the **loss**. I've squared the error so six too many and six too few both cost me 36.
+**Training** repeats three steps. Make a prediction, measure the error and adjust the parameters. The quantity to minimise is called the **loss**. Squaring the error gives six too many and six too few the same cost of 36.
 
-### Gradients tell me which way to move
+### How does a gradient improve the guess?
 
 Change the rate a tiny bit. What happens to the loss? The slope here is `2 × (20 × rate - 11) × 20`. At a quarter that's **−240**. Increase the rate a little and the loss goes down.
 
@@ -209,12 +242,12 @@ Wind the update back to zero and try 0.0025. The rate bounces between 0.25 and 0
 
 Try leaving out `zero_grad()`. PyTorch adds gradients together. On the second pass you'll be using the first −240 as well as the new −48.
 
-## I've trained a division
+## What did the function learn?
 
-`11f / 20`. I'd have saved you quite a bit of typing.
+For this example you already know the answer. It's `11f / 20`. That makes it easy to check whether the optimiser found the right value. This first model can only learn a single rate. To learn a rule that depends on the parts in a job, the model needs inputs and weights that connect those inputs to its prediction.
 
-There's a more interesting problem. Across all 3,600 training jobs that same routine worked 1,752 times. On the next 900 it worked 432 times. My beautifully learnt 55% was a very good answer to a question about twenty jobs.
+But did it learn a good prediction for future jobs? Across all 3,600 training jobs the routine worked 1,752 times, about 48.7%. On the next 900 it worked 432 times, exactly 48%. The optimiser got very close to the best answer for those first twenty examples. Those examples were a poor estimate of the long-run rate.
 
-And even if I knew the exact percentage, I've still got a lamp on the bench. I'd like to give my function the contents of **this** print job and have it suggest what I should try.
+There's a second limitation. This function gives every job the same answer. To choose a strategy for a particular set of parts, the next function needs to take those parts into account.
 
 Next up is [Choosing a 3D Printer Layout With a PyTorch Classifier](/blog/pytorch-for-dotnet-developers-classification).

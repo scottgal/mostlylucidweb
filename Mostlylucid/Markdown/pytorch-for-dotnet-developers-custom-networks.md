@@ -2,7 +2,7 @@
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
-*Updated 1 January 2027. Follow the signal and the gantry through a hundred layers of the same print.*
+*Updated 1 January 2027. Compare the neural network with the footbridge rule from Part 1.*
 
 <hidden/>
 
@@ -10,11 +10,11 @@
 
 <!--category-- PyTorch, .NET, C#, Python, Machine Learning, 3D Printing, Boba, ONNX -->
 
-I've managed to put a railway wagon, a passenger shelter and a signal gantry in exactly the same place on a 3D printer.
+Is a railway footbridge an awkward part to fit on a 3D printer? It depends what you're printing with it.
 
-Rather pleased with that.
+A low wagon can sit under the span. A tall building can collide with it. A model that gives the bridge a fixed contribution to each score misses that interaction. We'll add a **hidden layer** so that the effect of one part can depend on the others.
 
-Here's Northbridge. The plate's thirteen squares across and ten deep. Count eight squares from the left and seven from the front, starting at one. Switch between the four sets of layers and keep an eye on that square.
+First, see what the C# placement code can do with the right suggestion. In the Northbridge layout, count eight squares from the left and seven from the front, starting at one. Keep an eye on that square as you switch between the four groups of layers.
 
 ```boba
 model "Northbridge · three parts in one column"
@@ -47,7 +47,7 @@ plot printer "Build plate" {"width": 13, "depth": 10, "plan": 2}
 
 The wagon's under the shelter and the gantry spans both. They're in the same place in two dimensions. In three they don't touch the same reserved cell.
 
-I've got sixteen parts to arrange and I'd like the printer to do them in one run. Today I'm going to teach a neural network to choose how my C# lays them out. I'll show you exactly which bit each of them did.
+There are two technical problems here. How do you check a layout like that efficiently? And how do you train a network to suggest a strategy likely to find it?
 
 <details>
 <summary>PyTorch for .NET Developers · Printer Packer</summary>
@@ -56,7 +56,7 @@ I've got sixteen parts to arrange and I'd like the printer to do them in one run
 - [2. Choosing a 3D Printer Layout With a PyTorch Classifier](/blog/pytorch-for-dotnet-developers-classification)
 - [3. Teaching PyTorch About 3D Printer Parts With Embeddings](/blog/pytorch-for-dotnet-developers-embeddings)
 - **4. Teaching a Neural Network to Manage 3D Printer Layouts**
-- [4.5. Printer Packer. Can You Fit More Parts on a Build Plate Than My Neural Network?](/blog/pytorch-for-dotnet-developers-playing-tetris)
+- [4.5. Printer Packer. Can You Improve a Neural Network’s 3D Print Layout?](/blog/pytorch-for-dotnet-developers-playing-tetris)
 - [5. Fine-Tuning a Neural Network for a Smaller 3D Printer Build Plate](/blog/pytorch-for-dotnet-developers-fine-tuning)
 - [6. Running a PyTorch Model in ASP.NET Core. Does It Save Time Planning 3D Prints?](/blog/pytorch-for-dotnet-developers-deployment)
 
@@ -66,19 +66,19 @@ I've got sixteen parts to arrange and I'd like the printer to do them in one run
 
 ## Start with a sheet of squared paper
 
-Choose **1–25**. I've used 102 of the 130 squares. If all I had to do was print the first layer I'd have quite a bit of space left.
+Choose **1–25**. The first layer uses 102 of the 130 squares. If a placement check only looked at that layer, it would report 28 free squares.
 
 Try this. Press **Clear plate**, pick **Gantry** and press **Place**. Pick **Clock** and move it two squares right. You're looking at the clock standing between the feet of the gantry. There's plenty of room on the first layer.
 
 Now pick **76–100**. The top of the clock is sticking through the beam. The red cells show the collision. **Place** checks every layer, whichever one you're looking at.
 
-I could get round that by drawing a rectangle round each part as seen from above. That would keep the clock out. It would also keep the wagon out. I've got 141 squares of enclosing rectangles and only 130 squares of plate.
+Drawing a rectangle around each part as seen from above would keep the clock out. It would also keep the wagon out. Northbridge has 141 squares of enclosing rectangles and only 130 squares of plate.
 
-So what information do I actually need?
+The missing information is which heights each part occupies above a given square.
 
 ### A hundred layers. Four checks.
 
-A square on my sheet of paper used to have a yes or no answer. Now it has a little history. Here's the gantry in `parts.json`, split out for legibility.
+Here's the gantry in `parts.json`, split into horizontal slices. Each hash marks an occupied cell.
 
 ```text
   1–25     26–50     51–75     76–100
@@ -86,11 +86,11 @@ A square on my sheet of paper used to have a yes or no answer. Now it has a litt
 #.....#   #.....#   #.....#   #######
 ```
 
-Each reserved cube in the example is 5 mm high. I've chosen a print layer height of 0.2 mm. That gives me 25 consecutive layers with identical geometry. Checking the other 24 would tell me precisely nothing.
+Each cube is 5 mm high. At a print layer height of 0.2 mm that's 25 consecutive layers with identical geometry. The same collision test would give the same answer on every one of them.
 
-In fact the gantry on its own only changes shape once. If I were comparing two sliced meshes I'd take the union of the heights where **either** outline changed. Between consecutive changes I can check once, provided the outlines really are identical throughout. Checking every twenty-fifth layer of an arbitrary print could miss a thin flange entirely.
+The gantry itself only changes shape once. For two sliced meshes, collect the heights at which **either** outline changes. Between consecutive changes you can check once, provided the outlines really are identical throughout. Checking every twenty-fifth layer of an arbitrary print could miss a thin flange entirely.
 
-My C# gives each square an integer. I use one bit per band of identical layers. Four bits happen to be enough here. For a detailed mesh with hundreds of changes I'd use a bitset or a list of occupied intervals. Read these from the right, starting at the bottom.
+In C# we can store an integer per square and use one bit per band of identical layers. Read these from the right, starting at the bottom.
 
 ```text
 Wagon           0011
@@ -104,26 +104,26 @@ var mask = 1 << cell.Z;
 if ((occupied[y, x] & mask) != 0) return false;
 ```
 
-Check every cell before committing any of them. Once they've all passed I can do `occupied[y, x] |= mask` for each. That's the interesting bit of `Geometry.cs` in the [Printer Packer source](https://github.com/scottgal/mostlylucidweb/tree/main/samples/PrinterPacker).
+Check every cell before committing any of them. Once they've all passed, use `occupied[y, x] |= mask` for each one. See [Geometry.cs](https://github.com/scottgal/mostlylucidweb/blob/main/samples/PrinterPacker/Geometry.cs) for the complete loop.
 
-The parts are deliberately simplified masks. I've assumed a common build plate and fixed upright orientations. A slicer still has to deal with overhangs, supports, clearance and how to get the thing off the plate afterwards.
+These are simplified masks. Parts stay upright on a common build plate. A slicer still has to deal with overhangs, supports, clearance and how to remove a part afterwards.
 
-## Where would I put the if statement?
+## Which combinations are worth trying?
 
-My C# knows about every layer. My neural network sees a list of catalogue IDs, the sum of the enclosing areas and the width of the plate.
+The C# checker sees every layer. The neural network gets a list of catalogue IDs, the sum of the enclosing areas and the plate width.
 
-The [previous model](/blog/pytorch-for-dotnet-developers-embeddings) gave each part eight learnt numbers. I added those up and passed them to a linear layer. For a particular output, the wagon always contributed the same amount. I'd quite like the wagon's contribution to depend on whether I've got a shelter.
+The [previous model](/blog/pytorch-for-dotnet-developers-embeddings) gave each part eight learnt numbers, added them up and passed the totals to a linear layer. For a particular output, adding a wagon always contributed the same amount.
 
-I could write something like this.
+You could encode the relationship by hand.
 
 ```csharp
 if (parts.Contains(Wagon) && parts.Contains(Shelter))
     TryPuttingTheShelterInFirst();
 ```
 
-How many of those am I prepared to maintain? What happens when I replace the wagon with one a little higher?
+How many combinations would you need to maintain? Which rules would change if the wagon were a little higher?
 
-[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v1/printer-packer.zip). In `train.py` I've changed the last part of `Ranker`.
+[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v1/printer-packer.zip). Here's the change to `Ranker` in `train.py`.
 
 ```python
 self.head = nn.Sequential(
@@ -135,9 +135,9 @@ self.head = nn.Sequential(
 
 `Sequential` passes the return value of one function into the next. Each of those 48 intermediate values is a weighted sum plus a bias. `ReLU` is `Math.Max(0f, value)`.
 
-Suppose one of them gets −0.7 from a job without the wagon. Adding the wagon contributes 0.5. The answer after ReLU is still zero. Now suppose the shelter was there too and had already brought the total to −0.1. Adding the same wagon now gives me 0.4.
+Suppose a hidden unit gets −0.7 from a job without the wagon. Adding the wagon contributes 0.5. The answer after ReLU is still zero. Now suppose the shelter was there too and had already brought the total to −0.1. Adding the same wagon now gives 0.4.
 
-The wagon hasn't changed. Its effect on the answer has. That's what a **hidden layer** with a nonlinear activation buys me. Those numbers are an illustration. I haven't found a neuron with ‘wagon under shelter’ written on it.
+The wagon hasn't changed. Its effect on the answer has. That's what a **hidden layer** with a nonlinear activation allows. These numbers illustrate the calculation. They don't establish that any particular neuron has learnt the rule about the wagon.
 
 ```boba
 model "Who decides where the wagon goes?"
@@ -186,9 +186,9 @@ Press **Replay ★** on the first plate, then try the other two models' suggesti
 | Embeddings with a linear layer | Outline · 90° | 13 |
 | Embeddings with a hidden layer | Volume · 180° | 16 |
 
-I've got my overnight print. If I stopped writing here you might reasonably think I'd improved the model.
+The hidden layer solved Northbridge on the first attempt. Would you replace the previous model on that evidence?
 
-### I can show you 58 reasons to keep the old one
+### Count the regressions as well as the wins
 
 On the same 900 validation jobs the linear model got **467** complete layouts on the first attempt. The new one got **459**.
 
@@ -204,14 +204,36 @@ new = first_hits(model)
 print((new & ~old).sum(), (old & ~new).sum())
 ```
 
-`[:, 0]` means the first column of every row. `labels[validation, first]` pairs each job with its own first choice, just as I'd write `labels[job, choice]` in a loop. The `&` and `~` operate on every Boolean in those tensors.
+`[:, 0]` means the first column of every row. `labels[validation, first]` pairs each job with its own first choice, just like indexing `labels[job, choice]` in a loop. The `&` and `~` operate on every Boolean in those tensors.
 
-Fifty wins I didn't have before. Fifty-eight I've lost. Northbridge is one of the fifty. I picked it because you could see what had happened on the plate. I trained both models from scratch with the same seed, batches and training budget.
+The hidden layer solved 50 first attempts the old model missed and lost 58 the old model got right. Northbridge is one of the 50. Both models trained from scratch with the same seed and number of updates.
 
-I'm keeping the hidden layer for the next experiment because I want to try adapting it. If I were choosing a model on this validation result alone I'd keep the linear one.
+### Did it learn the footbridge rule?
 
-I can change the order I try my twelve routines in. I haven't given the model a way to move a single part once it's down. That's an interesting restriction. Let's give **you** that ability and see how much difference it makes.
+In [Part 1](/blog/pytorch-for-dotnet-developers) we wrote a rule based on the training results. Try Outline at 90° if the job includes a footbridge. Otherwise try Volume at 0°. Let's check what the network actually does on the 900 validation jobs.
 
-[Printer Packer. Can You Fit More Parts on a Build Plate Than My Neural Network?](/blog/pytorch-for-dotnet-developers-playing-tetris)
+```python
+import torch
+from train import ids, parts
+
+bridge = parts.index("Footbridge")
+present = (ids[validation] == bridge).any(dim=1)
+choice = rank(model, validation)[:, 0]
+print((choice[present] == 4).sum())   # Outline at 90 degrees
+print((choice[~present] == 4).sum())
+
+rule = torch.where(present, 4, 0)
+print(labels[validation, rule].sum())  # 461
+```
+
+The network preferred **Outline · 90°** on 355 of the 607 jobs with a footbridge (58%) and 117 of the 293 without one (40%). The predictions follow a similar pattern, with plenty of exceptions. We can't tell from those counts alone whether the footbridge caused the difference.
+
+`torch.where` selects strategy 4 or 0 for each job, just like the C# conditional operator. The hand-written rule got **461** first choices right. The hidden layer got **459**. That gives you a useful test of an ML proposal. Before you maintain a network with 1,308 adjustable numbers, see how close you can get with one `if`.
+
+We'll keep the hidden layer for the fine-tuning experiment to measure what happens to both the embedding table and the layers that use it.
+
+Neither model can change a placement once the code has made it. In the next exercise you can. See if moving a single part is enough to complete a print.
+
+[Printer Packer. Can You Improve a Neural Network’s 3D Print Layout?](/blog/pytorch-for-dotnet-developers-playing-tetris)
 
 Or go straight to [Fine-Tuning a Neural Network for a Smaller 3D Printer Build Plate](/blog/pytorch-for-dotnet-developers-fine-tuning).

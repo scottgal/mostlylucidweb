@@ -2,7 +2,7 @@
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
-*Updated 1 January 2027. I counted how many first attempts even a perfect guesser could get right using area alone.*
+*Updated 1 January 2027. Added a way to calculate the best possible first guess using area alone.*
 
 <hidden/>
 
@@ -10,11 +10,11 @@
 
 <!--category-- PyTorch, .NET, C#, Python, Machine Learning, 3D Printing, Boba, ONNX -->
 
-I've just given my neural network 47 different jobs for a 3D printer. It's made exactly the same suggestion 47 times.
+There are twelve ways to arrange the parts for a 3D print in this example. For one job, three of them work. **Which answer do you give PyTorch when you're training it?**
 
-I was about to start debugging the Python. Then I looked at the arguments I'd passed in from C#.
+All three. A classifier can learn to answer twelve separate yes or no questions in one call. That lets you teach it which strategies work without arbitrarily picking a favourite.
 
-Each pearl below represents a print job, or several if the values coincide. Two axes count how many parts I got on the plate using two different routines. The third counts how many of my twelve routines managed all sixteen. Pick **What the model saw**.
+The harder question is what information to give it. These 47 jobs all have the same total area. The first two axes show how many of the sixteen parts fitted using two different strategies. The third shows how many strategies completed the job. Switch to **What the model saw**.
 
 ```boba
 model "47 print jobs with the same bounding area"
@@ -70,7 +70,7 @@ view * "What fitted" Volume Outline Solutions
 view * "What the model saw" Area Width Depth
 ```
 
-One point. In that view I've plotted width, depth and the sum of the areas of the rectangles around the parts. The depth never changes, so I only pass the other two numbers to the model. Even those are identical for all 47 jobs.
+All 47 jobs collapse into one point. The view shows plate width, depth and total area of the rectangles enclosing the parts. Depth is constant, so the classifier only takes the other two values. Even those are identical for all 47 jobs.
 
 <details>
 <summary>PyTorch for .NET Developers · Printer Packer</summary>
@@ -79,7 +79,7 @@ One point. In that view I've plotted width, depth and the sum of the areas of th
 - **2. Choosing a 3D Printer Layout With a PyTorch Classifier**
 - [3. Teaching PyTorch About 3D Printer Parts With Embeddings](/blog/pytorch-for-dotnet-developers-embeddings)
 - [4. Teaching a Neural Network to Manage 3D Printer Layouts](/blog/pytorch-for-dotnet-developers-custom-networks)
-- [4.5. Printer Packer. Can You Fit More Parts on a Build Plate Than My Neural Network?](/blog/pytorch-for-dotnet-developers-playing-tetris)
+- [4.5. Printer Packer. Can You Improve a Neural Network’s 3D Print Layout?](/blog/pytorch-for-dotnet-developers-playing-tetris)
 - [5. Fine-Tuning a Neural Network for a Smaller 3D Printer Build Plate](/blog/pytorch-for-dotnet-developers-fine-tuning)
 - [6. Running a PyTorch Model in ASP.NET Core. Does It Save Time Planning 3D Prints?](/blog/pytorch-for-dotnet-developers-deployment)
 
@@ -87,23 +87,23 @@ One point. In that view I've plotted width, depth and the sum of the areas of th
 
 [TOC]
 
-## What do I want PyTorch to tell me?
+## From one prediction to twelve
 
-I'm printing a miniature railway. I've got sixteen parts from a catalogue of 24. My C# tries to place each part on a grid, turning it through four orientations as it goes. [Part 1](/blog/pytorch-for-dotnet-developers) taught me how often one routine worked. I want to pick a routine for the job in front of me.
+[Part 1](/blog/pytorch-for-dotnet-developers) estimated how often one placement routine worked. Now each job contains sixteen parts from a catalogue of 24. We want the model to suggest which routine to run first for that particular job.
 
-The interface I'd like looks something like this.
+Here's the C# signature for the first version.
 
 ```csharp
 float[] Score(int totalArea, int usableWidth);
 ```
 
-Each of the twelve floats answers a different yes or no question. If I start with the most plastic, facing forwards, will I fit all sixteen? What if I start at 90°? What if I pick the biggest base first?
+The first score is for trying the largest volume first, starting at 0°. The second is for the same rule starting at 90°. Each of the twelve outputs has its own correct answer for each job.
 
-That's **multi-label classification**. One print job can have several correct answers. Thank goodness. I'd hate to have to explain to a perfectly functional neural network why it was wrong to suggest a layout which worked.
+That's **multi-label classification**. A job can belong to several categories at once. If you stored only the first successful routine, you'd turn other perfectly good solutions into apparent failures.
 
-## The training data is a loop I can write in C#
+## Generate training labels in C#
 
-[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v1/printer-packer.zip) and run `dotnet run -c Release -- generate`. Open `Program.cs`. With a little formatting, this is where my labels come from.
+[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v1/printer-packer.zip) and run `dotnet run -c Release -- generate`. Open `Program.cs`. This loop produces the labels.
 
 ```csharp
 var counts = Enumerable.Range(0, Plate.Plans)
@@ -111,13 +111,13 @@ var counts = Enumerable.Range(0, Plate.Plans)
     .ToArray();
 ```
 
-`Plate.Plans` is twelve. For each part, the C# checks the occupied cells at every height before committing a position. I'll take that check apart in [Part 4](/blog/pytorch-for-dotnet-developers-custom-networks). I keep the count because there's a difference between getting stuck on part three and leaving a single lamp on the bench. For this experiment I give the model one mark for getting all sixteen on. No half marks.
+`Plate.Plans` is twelve. The C# checks the occupied cells at every height before committing a position. [Part 4](/blog/pytorch-for-dotnet-developers-custom-networks) covers the geometry. The generator saves the number of parts placed. For training, a routine gets a one if it places all sixteen parts and a zero otherwise.
 
 ```python
 labels = torch.tensor([j['counts'] for j in jobs]).eq(16).float()
 ```
 
-The bit inside square brackets is a Python list comprehension. In LINQ I'd write `jobs.Select(j => j.Counts).ToArray()`. Once PyTorch has a rectangular table of counts, `eq(16)` compares every cell with sixteen. `float()` gives me ones and zeroes.
+The bit inside square brackets is a Python list comprehension. The LINQ equivalent is `jobs.Select(j => j.Counts).ToArray()`. Once PyTorch has a rectangular table of counts, `eq(16)` compares every cell with sixteen. `float()` gives us ones and zeroes.
 
 For Northbridge the row reads like this. Each group of three is a different sorting rule. The columns are starting angles.
 
@@ -130,19 +130,19 @@ For Northbridge the row reads like this. Each group of three is a different sort
 
 Notice Outline. The first and third answers work. The one between them leaves three parts behind. All three try exactly the same angles. They just try them in a different order and stop at the first legal position.
 
-## Somewhere to keep my hands off
+## Training, validation and test data
 
-I've generated 5,400 distinct selections of sixteen parts. I run each selection twice because I'm going to change the available width later. Both versions of a selection stay together.
+The generator creates 5,400 distinct selections of sixteen parts. It runs each selection on two plate widths for the fine-tuning experiment later in the series. Both versions stay in the same set.
 
-| Set | Selections | What I use them for |
+| Set | Selections | Purpose |
 |---|---:|---|
 | Training | 3,600 | Fit the weights and count how often each strategy works |
-| Validation | 900 | Make mistakes in public, change the model and try again |
+| Validation | 900 | Inspect errors and compare design choices |
 | Test | 900 | Compare the finished choices in .NET |
 
-If I keep changing things because I've seen the test score, I've acquired another validation set.
+Every time you change the model because of a test result, you use that result to make a design decision. Do it often enough and your test set has become another validation set.
 
-There's a rather good competitor hiding in that first row. **Outline · 90°** worked on 1,917 training jobs. More than any other strategy. If I always try it first, I get 450 of the 900 validation jobs right. That's what I have to beat.
+The training results also give us a cheap baseline. **Outline · 90°** worked on 1,917 training jobs, more than any other strategy. Always trying it first solves 450 of the 900 validation jobs on the first attempt.
 
 ## Teach twelve little functions at once
 
@@ -161,9 +161,9 @@ Inside `Ranker` the bit doing the work is `nn.Linear(2, 12)`. Twelve versions of
 scores[i] = areaWeight[i] * area + widthWeight[i] * width + bias[i];
 ```
 
-I subtract 130 from the total area and divide by ten. I subtract thirteen from the width. Northbridge goes in as `[1.1, 0]`. Every standard plate is thirteen cells wide so the second number contributes precisely nothing on this run.
+The code subtracts 130 from the area and divides by ten. It subtracts thirteen from the width. Northbridge goes in as `[1.1, 0]`. Every standard plate is thirteen cells wide so the second number contributes nothing on this run.
 
-Each raw score is a **logit**. I train it against its own label using `binary_cross_entropy_with_logits`. It penalises a large positive score on a failure and a large negative score on a success. I can reward all three of Northbridge's good answers in one go.
+Each raw score is a **logit**. `binary_cross_entropy_with_logits` compares each score with its own label. It penalises a large positive score on a failure and a large negative score on a success. All three of Northbridge's working strategies get credit.
 
 ```python
 scores = model(ids[rows], context[rows])
@@ -173,11 +173,11 @@ loss.backward()
 opt.step()
 ```
 
-`rows` is a list of indices in tensor form. Indexing the table with it fetches 128 jobs at a time. That's a **batch**. I get a 128 by 12 table of scores. The loss function averages the errors into one number so I can call the same `backward()` you saw in Part 1.
+`rows` is a list of indices in tensor form. Indexing the table with it fetches 128 jobs at a time. That's a **batch**. The model returns a 128 by 12 table of scores. The loss function averages the errors into one number for the same `backward()` call you saw in Part 1.
 
-I use Adam here. It's an optimiser which keeps some history of each parameter's gradients to adjust its steps. It still changes the weights on `step()`.
+Adam is an optimiser that keeps a history of each parameter's gradients to adjust its steps. As in Part 1, `step()` changes the weights.
 
-## Which layout did I actually get?
+## Does the classifier beat the fixed list?
 
 ```boba
 model "Northbridge · area alone"
@@ -201,9 +201,9 @@ p22:Part "Hut" {"layers": "###/###/###|###/###/###|.../###/..."}
 plot printer "Build plate" {"width": 13, "depth": 10, "plan": 0}
 ```
 
-The star's on **Volume · 0°**. Select **Volume · 180°**. I've just got the bench, clock and lamp on the plate by changing my mind about which way round to try things first.
+The star marks **Volume · 0°**. Select **Volume · 180°**. The bench, clock and lamp now fit. The original suggestion left all three off the plate.
 
-On the 900 validation jobs I got 450 right first time, 629 within three attempts and made 3,781 attempts in all. The fixed list managed 450, 633 and 3,774. I could have saved myself the trouble.
+The classifier solved 450 of the 900 validation jobs on the first attempt and 629 within three attempts. The fixed list managed 450 and 633. Across the whole set the classifier needed 3,781 attempts against 3,774 for the fixed list.
 
 Look at just three of those 47 identical inputs.
 
@@ -215,11 +215,11 @@ Look at just three of those 47 identical inputs.
 
 That's 141 grid squares on a plate with room for 130. The rectangles can overlap because a railway bridge has a rather useful hole underneath it.
 
-There's a distinction I want to hang onto here. A model that hasn't learnt a relationship it could see might be **underfitting**. Here I've given my function identical arguments and asked it for different return values.
+A model that hasn't learnt an available relationship may be **underfitting**. This is a different problem. A deterministic function given identical arguments must return the same scores, even when the correct labels differ.
 
 > **No amount of training can recover information you've already discarded.**
 
-How much is that costing me? I cheated. For each area I looked at the validation answers and picked the routine that worked most often for that area.
+We can put a number on that limitation. For each area, look at the validation answers and choose the routine that worked most often for that area. This uses information the model wouldn't have in production, so it gives us an upper bound.
 
 ```python
 from train import context, labels, validation
@@ -233,10 +233,10 @@ for area in areas.unique():
 print(best)  # 483
 ```
 
-`areas == area` makes a Boolean mask. It's the tensor equivalent of a `Where` clause. The sum runs down the rows so I get twelve totals, one per routine.
+`areas == area` makes a Boolean mask. It's the tensor equivalent of a `Where` clause. Summing down the rows gives twelve totals, one per routine.
 
-Even with the answers in front of me I can only get **483** first attempts right if I have to make the same suggestion for each area. On **683** of those 900 jobs at least one routine works. Two hundred potentially good first answers are out of reach before I've written a line of training code.
+Even with access to the answers, the best possible first choice by area succeeds on **483** jobs. On **683** of the 900 jobs at least one strategy works. That leaves 200 potentially successful first attempts out of reach before training even starts.
 
-I do actually have the list of parts. It's sitting in the very same JSON record.
+The JSON record already contains the information we threw away. How do you give a neural network a list of catalogue IDs?
 
 Next up is [Teaching PyTorch About 3D Printer Parts With Embeddings](/blog/pytorch-for-dotnet-developers-embeddings).

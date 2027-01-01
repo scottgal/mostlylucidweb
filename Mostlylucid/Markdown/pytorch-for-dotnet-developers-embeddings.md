@@ -10,13 +10,13 @@
 
 <!--category-- PyTorch, .NET, C#, Python, Machine Learning, 3D Printing, Boba, ONNX -->
 
-Which takes up more room on a 3D printer, a railway station or a bench?
+A product ID is a perfectly good argument to a C# function. It's also a number. What happens if you pass that number straight into a neural network?
 
-According to my catalogue the station is zero and the bench is nine. I could give PyTorch those two numbers. I'd then have to explain why the station disappeared when it multiplied by zero.
+Suppose `Signal` is 1 and `Coach` is 7. Multiply the ID by a weight and the coach contributes seven times as much as the signal. Renumber the catalogue and you've changed the prediction without changing a single part.
 
-I want to give the network the identities of the sixteen parts I'm printing without suggesting that a coach is seven times as much something as a signal.
+An **embedding** gives the ID the same job it has in a database. It selects a row. The interesting difference is that PyTorch learns what to put in the columns.
 
-Here's what it did with the 24 parts in my catalogue. Select the **Footbridge** and look at its nearest neighbour. Then change **Latent space** to **Weights**.
+Here are the 24 parts the model uses to choose a 3D printer layout. Pick **Footbridge** and check which part is closest. Switch from **Latent space** to **Weights** to see the actual numbers before and after training.
 
 ```boba
 model "The railway catalogue"
@@ -56,7 +56,7 @@ plot matrix "Weights" {"before":"a","after":"b","columns":8,"label":"Part","left
 - [2. Choosing a 3D Printer Layout With a PyTorch Classifier](/blog/pytorch-for-dotnet-developers-classification)
 - **3. Teaching PyTorch About 3D Printer Parts With Embeddings**
 - [4. Teaching a Neural Network to Manage 3D Printer Layouts](/blog/pytorch-for-dotnet-developers-custom-networks)
-- [4.5. Printer Packer. Can You Fit More Parts on a Build Plate Than My Neural Network?](/blog/pytorch-for-dotnet-developers-playing-tetris)
+- [4.5. Printer Packer. Can You Improve a Neural Network’s 3D Print Layout?](/blog/pytorch-for-dotnet-developers-playing-tetris)
 - [5. Fine-Tuning a Neural Network for a Smaller 3D Printer Build Plate](/blog/pytorch-for-dotnet-developers-fine-tuning)
 - [6. Running a PyTorch Model in ASP.NET Core. Does It Save Time Planning 3D Prints?](/blog/pytorch-for-dotnet-developers-deployment)
 
@@ -66,21 +66,21 @@ plot matrix "Weights" {"before":"a","after":"b","columns":8,"label":"Part","left
 
 ## A lookup table with a rather unusual setter
 
-In [Part 2](/blog/pytorch-for-dotnet-developers-classification) I added up the rectangle areas for a job and lost the distinction between 47 different sets of parts. This time I'm giving the model the shopping list as well. For every list I still want the same twelve answers. Which of my twelve ways of laying out the plate will get the whole job on?
+[Part 2](/blog/pytorch-for-dotnet-developers-classification) showed why total area alone couldn't distinguish 47 different jobs. Let's keep the area and the plate width, then add the identity of every part.
 
 ```python
 self.table = nn.Embedding(24, 8)
 ```
 
-An **embedding** is a list of numbers representing something. Mine has eight numbers per part. The closest C# equivalent for reading one is a jagged array.
+This creates a table with 24 rows and eight numbers per row. Reading one is much like indexing a jagged array in C#.
 
 ```csharp
 float[] footbridge = weights[(int)Part.Footbridge];
 ```
 
-What goes in the array? To start with, random numbers. I haven't entered the height of the bridge anywhere. I haven't told the table it has legs. I haven't even told it what a bridge is.
+At the start those eight numbers are random. None of the columns has been assigned a meaning like height, volume or number of legs.
 
-When I train the network I let PyTorch change the contents of the table along with the rest of the weights. That's the interesting bit.
+During training, the same loss that adjusts the rest of the network also updates the rows it looked up. If a different set of values for the footbridge helps predict which layouts work, the optimiser can move the row in that direction.
 
 ## How do sixteen parts become one print job?
 
@@ -91,7 +91,7 @@ basket = self.table(products).sum(dim=1)
 features = torch.cat([basket, plate], dim=1)
 ```
 
-I found the word `dim` considerably less mysterious once I wrote out the sizes.
+The quickest way to read `dim=1` is to write out the sizes.
 
 | Expression | Shape for a batch of 128 | What one job contains |
 |---|---|---|
@@ -100,7 +100,7 @@ I found the word `dim` considerably less mysterious once I wrote out the sizes.
 | `.sum(dim=1)` | 128 × 8 | Eight column totals |
 | `torch.cat(...)` | 128 × 10 | Those totals, area and width |
 
-Dimensions start at zero. I'm adding along the second axis, the one with sixteen things on it. For one job I could write that bit in C# like this.
+Axes start at zero. Axis one is the one with sixteen parts on it. For a single job the equivalent C# looks like this.
 
 ```csharp
 var basket = new float[8];
@@ -109,9 +109,9 @@ foreach (var id in products)
         basket[column] += weights[id][column];
 ```
 
-Scan the signal before the station or the station before the signal and I want the same recommendation. The sum gives me that property, apart from the usual floating point rounding. I've made an assumption about which information I can afford to lose.
+Scanning the signal before the station shouldn't change the recommendation. Addition gives us that property, apart from floating point rounding. This is a deliberate choice about what information to discard.
 
-The last line sticks two more columns on the end. `plate` contains the same scaled area and width I used last time. I can still use those perfectly good measurements.
+`torch.cat` appends the two columns in `plate`, the same scaled area and width as before.
 
 ## Who updates the footbridge?
 
@@ -129,7 +129,7 @@ loss.backward()
 print(model.table.weight.grad.abs().sum(dim=1))
 ```
 
-`11:12` starts at eleven and stops before twelve. A slice gives me a batch containing one job. `[11]` would remove the batch dimension.
+`11:12` starts at eleven and stops before twelve. A slice keeps a batch containing one job. `[11]` would remove the batch dimension.
 
 The printout has 24 entries. Each is the sum of the absolute gradients for one part. Northbridge has a footbridge and no water tower. The loss has a route back to the footbridge row. There's no route to the water tower row from this job.
 
@@ -137,34 +137,34 @@ In an ordinary batch the same bridge turns up on several plates. The contributio
 
 ## Does it know a footbridge looks like a gantry?
 
-The trained footbridge's nearest neighbour by cosine similarity is the gantry. Two tall structures with a beam across the top. I'm delighted with that. What an excellent example of a neural network discovering something about the world.
+The nearest neighbour to the footbridge is the gantry. Both are tall structures with a beam across the top. Did the model discover that similarity from the packing results?
 
 Now look at the initial weights.
 
 **It was the gantry then too.**
 
-The cosine was about 0.788 before training and 0.599 afterwards. I've just told you a rather convincing story about an accident of initialisation.
+Cosine similarity measures how closely two vectors point in the same direction. It was about 0.788 before training and 0.599 afterwards. In this case the two rows actually became less alike on that measure.
 
-The **latent space** is the space of those learnt coordinates. It's useful for looking for relationships. What the network gets rewarded for is predicting the outcomes of twelve particular bits of C#. Geometric proximity doesn't give me a guarantee that two parts are interchangeable.
+The **latent space** is the space defined by those learnt coordinates. To interpret it, remember what the loss rewards. Here it's accurate predictions about twelve placement routines. Two parts could have similar effects on those routines for quite different physical reasons.
 
-Try the signal. In eight dimensions its nearest neighbour after training is the fence. In the three-dimensional projection it's the crane. Only **12 of the 24** parts keep their closest neighbour when I project them down to three dimensions. Rotating the picture won't get the other five dimensions back.
+Try the signal. In eight dimensions its nearest neighbour after training is the fence. In the three-dimensional projection it's the crane. Only **12 of the 24** parts keep their closest neighbour after projection. Rotating the picture can't recover the other five dimensions.
 
-Nor can I reliably tell you that column three means height. If I swapped two columns throughout the table and swapped the corresponding weights in the next layer, I'd get the same scores.
+Nor does column three necessarily mean height. Swap two columns throughout the table and swap the corresponding weights in the next layer. The scores stay the same.
 
-## Would I use this for a brand new part?
+## What happens when you add a new part?
 
-Suppose I add a signal box to the catalogue tomorrow. My C# can use its shape immediately. `nn.Embedding(24, 8)` doesn't even have a row for a twenty-fifth part.
+Add a signal box to the catalogue. C# can use its shape immediately. `nn.Embedding(24, 8)` doesn't have a row for a twenty-fifth part.
 
-I could add a row and train it, keep a fallback for unfamiliar parts, or supply explicit measurements alongside the learnt values. If the catalogue changed every day I'd be very interested in that last option. The current experiment tests new **combinations** of known parts.
+You could add a row and train it, use the fixed list for unfamiliar parts, or supply explicit measurements alongside the learnt values. If the catalogue changes daily, test the model on parts it has never seen. This experiment only tests new **combinations** of known parts.
 
-## What did those 192 numbers buy me?
+## Do the embeddings improve the first guess?
 
 ```python
 from train import fit, metrics, validation
 print(metrics(fit("linear"), validation))  # [467, 621, 3753]
 ```
 
-467 complete plates on the first attempt, up from 450. That's still below the 483 I could get by cheating with the areas. I've removed a restriction on what the model *can* learn. I haven't proved it learnt everything available to it.
+The model completes 467 plates on its first attempt, up from 450. That's still below the 483 possible with advance knowledge of the validation answers for each area. The new inputs remove a restriction on what the model can learn. They don't guarantee it learns everything available.
 
 And Northbridge?
 
@@ -190,10 +190,10 @@ p22:Part "Hut" {"layers": "###/###/###|###/###/###|.../###/..."}
 plot printer "Build plate" {"width": 13, "depth": 10, "plan": 4}
 ```
 
-**Outline · 90°**. The van, clock and lamp are still sitting beside the printer.
+**Outline · 90°**. The layout still leaves the van, clock and lamp off the plate.
 
-Here's the snag. Take one output score. Each of the bridge's eight numbers gets multiplied by a weight and added to the total. The bridge contributes exactly the same amount to that score whether I've got a low wagon to go under it or a tall building that wants the same space.
+Take one output score. Each of the bridge's eight numbers gets multiplied by a weight and added to the total. The bridge contributes exactly the same amount to that score whether the rest of the job contains a low wagon or a tall building.
 
-I'd quite like to let the model change its opinion of the bridge depending on what else I'm printing.
+A wagon can fit under the bridge. A station building might need the same space as the deck. How can we make the effect of the bridge depend on what else is in the job?
 
 Next up is [Teaching a Neural Network to Manage 3D Printer Layouts](/blog/pytorch-for-dotnet-developers-custom-networks).

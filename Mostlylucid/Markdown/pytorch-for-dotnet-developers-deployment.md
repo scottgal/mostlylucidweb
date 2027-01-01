@@ -2,7 +2,7 @@
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
-*Updated 1 January 2027. I reran the benchmark from the download and added a final print you can rescue by hand.*
+*Updated 1 January 2027. Added repeat timings from the download and a final layout you can repair by hand.*
 
 <hidden/>
 
@@ -10,18 +10,18 @@
 
 <!--category-- PyTorch, .NET, C#, Python, Machine Learning, 3D Printing, Boba, ONNX -->
 
-I gave my neural network 900 jobs for a 3D printer. It fitted an extra thirty of them onto the build plate at the first attempt.
+Would you add ONNX Runtime to an ASP.NET Core application to save 53 calls to a C# method?
 
-Then I looked at the stopwatch.
+It depends what that method costs. In Printer Packer it tries to arrange sixteen parts on a 3D printer. A PyTorch model can predict which layout strategy is likely to work first. Running the prediction also takes time.
 
 | Planning 900 jobs in C# | First attempt worked | Elapsed |
 |---|---:|---:|
 | Try the most successful routines first | 482 | 59.11 ms |
 | Ask the neural network first | 512 | 66.75 ms |
 
-I'd managed to make my software better at guessing and slower at getting the answer.
+On 900 previously unseen jobs the network found 30 more complete layouts on the first attempt. The application still took longer. We'll run the trained model in .NET, verify its predictions against Python and account for the difference.
 
-Here's what a first-attempt win looks like on Northbridge, the validation example from Part 1. It isn't one of the 900 test jobs. Try **Outline · 90°**, the first choice on the fixed list. Then **Replay ★**.
+Try the two approaches on Northbridge, a validation example separate from the test jobs. Choose **Outline · 90°**, the first choice on the fixed list. Then press **Replay ★**.
 
 ```boba
 model "Northbridge · fixed list versus learned suggestion"
@@ -45,9 +45,9 @@ p22:Part "Hut" {"layers": "###/###/###|###/###/###|.../###/..."}
 plot printer "Build plate" {"width": 13, "depth": 10, "plan": 2}
 ```
 
-The model got the whole of Northbridge on one plate. So did the fixed list once I let it have a few more goes. Both would have sent the printer one job.
+The network found a complete layout immediately. The fixed list found one after trying more strategies. Both would have sent the printer one job.
 
-What did I actually buy with those extra milliseconds?
+That distinction matters when choosing what to measure. Do you need a good first answer, a faster search or fewer print runs?
 
 <details>
 <summary>PyTorch for .NET Developers · Printer Packer</summary>
@@ -56,7 +56,7 @@ What did I actually buy with those extra milliseconds?
 - [2. Choosing a 3D Printer Layout With a PyTorch Classifier](/blog/pytorch-for-dotnet-developers-classification)
 - [3. Teaching PyTorch About 3D Printer Parts With Embeddings](/blog/pytorch-for-dotnet-developers-embeddings)
 - [4. Teaching a Neural Network to Manage 3D Printer Layouts](/blog/pytorch-for-dotnet-developers-custom-networks)
-- [4.5. Printer Packer. Can You Fit More Parts on a Build Plate Than My Neural Network?](/blog/pytorch-for-dotnet-developers-playing-tetris)
+- [4.5. Printer Packer. Can You Improve a Neural Network’s 3D Print Layout?](/blog/pytorch-for-dotnet-developers-playing-tetris)
 - [5. Fine-Tuning a Neural Network for a Smaller 3D Printer Build Plate](/blog/pytorch-for-dotnet-developers-fine-tuning)
 - **6. Running a PyTorch Model in ASP.NET Core. Does It Save Time Planning 3D Prints?**
 
@@ -64,7 +64,7 @@ What did I actually buy with those extra milliseconds?
 
 [TOC]
 
-## What I put in the .NET application
+## Run the model in ASP.NET Core
 
 [Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v1/printer-packer.zip). The ZIP contains the C# geometry, the Python training code, two exported models and the expected scores for a set of reference jobs. You can run this part without installing Python.
 
@@ -83,11 +83,11 @@ curl -H "Content-Type: application/json" --data @riverside.json http://127.0.0.1
 
 Northbridge comes back with `plan: 2` and `attempts: 1`. Riverside needs a second go. You get sixteen part names, their one-based X and Y positions and the angle for each. The service uses the standard plate. The benchmark exercises both widths.
 
-The training problem was to choose between twelve layout routines. The code putting things on the plate is the same code I used to generate the training labels. I can take PyTorch out of this process entirely.
+The network chooses between twelve routines. The same C# that generated the training labels checks the suggested layout. Once you've exported the model, neither component needs a Python process.
 
 ## Where did the Python go?
 
-PyTorch trained the function. ONNX gives me a way to describe the calculation and its weights. ONNX Runtime executes it inside my .NET process.
+PyTorch trained the function. The ONNX file describes its calculation and weights. ONNX Runtime executes it inside the .NET process.
 
 ```python
 torch.onnx.export(
@@ -97,11 +97,11 @@ torch.onnx.export(
 )
 ```
 
-I'm exporting the model for one job at a time. `[:1]` keeps the outer batch dimension. If you've got a suitable ONNX model already you can start here. I needed PyTorch because I wanted to change what the function learnt from and how it learnt it.
+This export accepts one job at a time. `[:1]` keeps the outer batch dimension. If you already have a suitable ONNX model, you can start here. PyTorch was needed earlier to change how the model represented the inputs and learnt from examples.
 
 ### The most dangerous bug in this application
 
-I could sort `parts.json` alphabetically. The model would load, the tensors would have the right shapes and the service could return 200. I'd just asked for a railway station using the weights for a barrier.
+Sort `parts.json` alphabetically and the model will still load. The shapes will match. The endpoint could return 200. But the index for the station will have changed, and the weights at that index were trained for another part.
 
 The **model contract** includes quite a bit of information that isn't apparent from the signature of `Run`.
 
@@ -114,7 +114,7 @@ The **model contract** includes quite a bit of information that isn't apparent f
 | `scores` | Twelve floats, four sorting rules with three starting angles each |
 | Geometry | Same masks, catalogue order, tie breaking, orientation and scan order |
 
-The sample ships `parts.json` alongside the ONNX files and reference cases. I'd version them together. For an additional end-to-end check I'd keep a named request with known positions. The score checks use numeric IDs. Those alone won't catch a catalogue somebody reordered independently of the model.
+Keep `parts.json`, the ONNX files and the reference cases together. Add an end-to-end test using a named request and known positions. Numeric score checks alone can miss a catalogue reordered independently of the model.
 
 ## One session per model
 
@@ -150,13 +150,13 @@ public sealed class Planner : IDisposable
 }
 ```
 
-I register it with `builder.Services.AddSingleton(_ => new Planner("standard"))`. The container owns the session. Each call owns the result and copies the twelve floats before disposing it. Loading the model for every print job would make this a rather different benchmark.
+Register the planner with `builder.Services.AddSingleton(_ => new Planner("standard"))`. The container owns the session. Each request owns the result and copies the twelve floats before disposing it. Loading the model per request would add startup work to every prediction.
 
-## How do I know it survived the trip?
+## Does .NET produce the same scores as Python?
 
-`train.py` saves the twelve PyTorch scores for 32 validation jobs for each width. Before I start the timer I compare every result with ONNX Runtime. I check the length, reject non-finite numbers and allow an absolute difference of 0.0001. All 64 cases passed on my machine.
+`train.py` saves twelve PyTorch scores for each of 32 validation jobs per width. Before timing anything, the benchmark compares each result with ONNX Runtime, checks its length and rejects non-finite values. All 64 cases passed with an absolute tolerance of 0.0001.
 
-That tells me whether the calculation travelled. It tells me absolutely nothing about whether I should call it.
+That verifies the calculation on the reference cases. Whether the calculation is worth running takes a different test.
 
 ## What happens when it gets one wrong?
 
@@ -175,13 +175,13 @@ return Results.UnprocessableEntity();
 
 The [Printer Packer game](/blog/pytorch-for-dotnet-developers-playing-tetris) starts with the first choice for Riverside. That's **Outline · 0°**. It leaves the clock out. The next choice is **Volume · 0°**. That works.
 
-Nobody sends fifteen parts to a printer because a model liked the look of them. If all twelve attempts fail, I know my twelve routines failed. A human might find a layout tomorrow.
+If none of the routines can place all sixteen parts, the endpoint returns 422. That tells the caller exactly which search failed. It doesn't prove that the parts can't fit.
 
 ## Why didn't it save time?
 
-I kept the final 900 part selections out of training and validation. I tried each on both widths. For each printer the fixed list is sorted by the number of successful layouts in all 3,600 training jobs of that width. That's a strong competitor, especially on the smaller plate where the fine-tuning pool contained only 512 distinct new jobs.
+The final 900 selections were held out of training and validation. The benchmark runs each on both widths. For each printer, the fixed list uses the number of successful layouts across all 3,600 training jobs at that width. That's a strong competitor on the smaller plate, where the fine-tuning pool contained only 512 distinct jobs.
 
-The timer includes inference when used, sorting the results, searching and checking the layouts. It excludes HTTP, model loading, file I/O and startup checks. I alternate the order, warm up once and take the median of seven passes. The timings are local measurements.
+The timer includes inference when used, sorting the results, searching and checking layouts. It excludes HTTP, model loading, file I/O and startup checks. After a warm-up pass the benchmark alternates the execution order and reports the median of seven passes. These are local timings.
 
 | Plate and strategy | First try | Complete after search | Attempts | ms |
 |---|---:|---:|---:|---:|
@@ -190,31 +190,31 @@ The timer includes inference when used, sorting the results, searching and check
 | 60 mm, fixed list | 141 | 303 | 7,846 | 116.72 |
 | 60 mm, model | 151 | 303 | 7,873 | 125.65 |
 
-I repeated the benchmark after downloading and unpacking the ZIP, then again after training and exporting fresh models. On the standard plate the fixed list took 58.06 and 61.51 ms. The model took 65.77 and 68.52 ms. All three runs agreed on the counts, right down to the last placement attempt.
+A clean run from the downloaded ZIP took 58.06 ms for the fixed list and 65.77 ms for the model on the standard plate. Retraining and exporting fresh models gave 61.51 and 68.52 ms respectively. The attempt counts agreed across all three runs.
 
-The headline thirty is a net gain. On 72 jobs the network found a first answer the list missed. On 42 it spoiled a perfectly good first answer. I ran the same comparison as [Part 4](/blog/pytorch-for-dotnet-developers-custom-networks), this time against the fixed list.
+Those thirty extra first attempts are a net gain. On 72 jobs the network found a first answer the list missed. On 42 it lost a first answer the list got right. That's the same regression check as [Part 4](/blog/pytorch-for-dotnet-developers-custom-networks).
 
-On the standard printer 191 jobs cost me twelve attempts whatever order I tried them in. That's **2,292 calls** before I get to the jobs I can do anything about.
+On the standard printer 191 jobs exhausted all twelve strategies in both searches. That's **2,292 calls** whose cost a better first guess can't remove.
 
-On the other 709 jobs the model got me from 1,184 attempts to 1,131. I've saved 53 fairly cheap calls to `Pack` and paid for 900 calls to ONNX Runtime. On the smaller plate I got ten more first choices right and still made **27 more attempts**. A few good answers pushed further down the list can cost me more than I save at the top.
+On the remaining 709 jobs the model reduced attempts from 1,184 to 1,131. That's 53 saved calls to `Pack` in exchange for 900 calls to ONNX Runtime. On the smaller plate the model got ten more first choices right and made **27 more attempts** overall. Moving some correct answers further down the list can undo the savings at the top.
 
-So would I deploy it? For this geometry I'd keep the fixed list. I wouldn't infer much about a mesh collision check that takes several seconds from a benchmark where I can plan 900 jobs in a fraction of a second. I'd run the experiment with that check.
+For this geometry the fixed list is the better deployment choice. For a more expensive mesh check, measure again. The useful comparison is the cost of all the predictions against the cost of the work they actually avoid.
 
-## What can I learn from the failures?
+## Can failed suggestions become training data?
 
-Riverside gives me two very useful observations. **Outline · 0° failed. Volume · 0° worked.** I also know the parts, the usable plate and which version of my layout code produced those answers.
+Riverside supplies two labels. **Outline · 0° failed. Volume · 0° worked.** Log those outcomes with the parts, usable plate dimensions and version of the placement code.
 
-What do I know about the other ten choices? Nothing from that request. I stopped searching. Writing ten zeroes into my next set of training data would teach the model that everything I hadn't tried had failed.
+The other ten labels are unknown because the search stopped. Writing ten zeroes into the next training set would teach the model that every strategy it didn't try had failed.
 
-For a real installation I'd log the attempted routines and their outcomes, leave the rest unknown and occasionally run a complete search offline. I'd keep a later batch of jobs aside to see if the next model improved anything.
+One option is to run a complete search on a sample of jobs offline. Keep a later batch separate so you can check whether retraining improves future suggestions.
 
-## Did I save myself a second print?
+## Did the model save a second print run?
 
 On the standard plate both approaches solved exactly the same 709 jobs. They could put the parts in different places. Trying all twelve routines in a different order can't change which jobs have an answer.
 
-**My neural network saved me precisely zero second print runs over the full search.** I'd have had to stop early for its choice of what to try first to change that outcome.
+**The model saved zero print runs compared with the full search.** A better guess can change the final outcome if you have a time limit or an attempt budget. With the same twelve strategies and enough time to try them all, the order only affects how long you search.
 
-There's one last job I'd like you to try. This is Haymarket, from the validation set. All twelve routines failed. Have a look at the clock.
+Here's a case where the limitation matters. All twelve routines failed on the Haymarket validation job. See if you can get the clock on the plate.
 
 ```boba
 model "Haymarket · twelve failed layouts"
@@ -249,10 +249,10 @@ Pick **Clock**. Move it three squares right and seven towards the back to X 4, Y
 
 </details>
 
-That's sixteen. Haymarket’s row in the validation labels contains twelve zeroes and every single one of them is correct. I'd asked whether each routine worked. I'd never asked whether the parts fitted.
+All sixteen fit. Every one of the twelve zeroes in the validation labels is correct. The labels record whether each routine worked. None of them answers the more general question of whether the parts can fit.
 
-If I were spending another afternoon on this, I'd give the C# a thirteenth option. When it gets fifteen parts on the plate, try moving one. I'd collect those repairs and see whether I could teach a model which part to pick up first.
+A useful next experiment would be a thirteenth routine. When the first fifteen parts fit, try moving one to make room for the last. The checker can mark those repairs and generate examples for a model that predicts which part to move first.
 
-I started this because I didn't want to get out of bed to print a lamp post.
+The original question was how to write code that guesses. We defined the available actions and how to check them. The neural network learnt which strategies tended to work for particular combinations of parts. It could apply those patterns to a new job without an explicit rule for every combination.
 
-Turns out I only had to move it.
+A better guess can find an existing solution sooner. To find the solution you just used, the program needed a new choice.

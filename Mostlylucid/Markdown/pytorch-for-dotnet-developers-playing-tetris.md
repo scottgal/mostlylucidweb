@@ -1,8 +1,8 @@
-# PyTorch for .NET Developers (Part 4.5) - Printer Packer. Can You Fit More Parts on a Build Plate Than My Neural Network?
+# PyTorch for .NET Developers (Part 4.5) - Printer Packer. Can You Improve a Neural Network’s 3D Print Layout?
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
-*Updated 1 January 2027. Try the same sixteen parts as the network. One move can rescue the print.*
+*Updated 1 January 2027. Try a repair that moves just one part on the plate.*
 
 <hidden/>
 
@@ -10,11 +10,11 @@
 
 <!--category-- PyTorch, .NET, C#, Python, Machine Learning, 3D Printing, Boba, ONNX -->
 
-My neural network has done a lovely job of arranging the parts for Riverside station on a 3D printer. It's found room for the water tower, the footbridge, a taxi and another twelve parts.
+**Can you fit the clock on this 3D printer by moving just one part?**
 
-I've still got the station clock in my hand.
+The neural network's first suggestion fitted fifteen of the sixteen parts for Riverside station. Its next option is to clear the plate and try another layout.
 
-**Can you get all sixteen on the plate without starting again?** You only need to move one of the fifteen parts I've already put down.
+You can do something the model can't. Keep fourteen parts exactly where they are, move the fifteenth and find room for the clock. Pick **Clock** to start.
 
 ```boba
 model "Riverside · find room for the clock"
@@ -38,11 +38,11 @@ p23:Part "Barrier" {"layers": "##../##..|####/####"}
 plot printer "Build plate" {"width": 13, "depth": 10, "plan": 3}
 ```
 
-Pick **Clock**. The arrows move it across the plate, **Rotate** turns it through 90° and **Place** commits it. On a keyboard use the arrows, **R** and **Space**. If you've picked up the wrong part you can put it back with **Place** or leave it off the plate with **Set aside**.
+The arrows move the selected part across the plate. **Rotate** turns it through 90° and **Place** commits it. On a keyboard use the arrows, **R** and **Space**. Select a part with a tick to pick it up. **Set aside** takes it off the plate.
 
 You can drag the 3D view round. The numbered buttons show horizontal slices. Red means two parts want the same cell. The message underneath tells you the first group of layers where that happens. You might have to change layers to see why a move's illegal.
 
-**Replay ★** puts the network's suggestion back. I'll trust you to leave the menu of alternative layouts alone for a minute.
+**Replay ★** restores the network's first suggestion. Leave the strategy menu alone for now if you want to solve it yourself.
 
 <details>
 <summary>Give me a hint</summary>
@@ -69,7 +69,7 @@ Sixteen to fifteen. The people of Riverside can now find out exactly how late th
 - [2. Choosing a 3D Printer Layout With a PyTorch Classifier](/blog/pytorch-for-dotnet-developers-classification)
 - [3. Teaching PyTorch About 3D Printer Parts With Embeddings](/blog/pytorch-for-dotnet-developers-embeddings)
 - [4. Teaching a Neural Network to Manage 3D Printer Layouts](/blog/pytorch-for-dotnet-developers-custom-networks)
-- **4.5. Printer Packer. Can You Fit More Parts on a Build Plate Than My Neural Network?**
+- **4.5. Printer Packer. Can You Improve a Neural Network’s 3D Print Layout?**
 - [5. Fine-Tuning a Neural Network for a Smaller 3D Printer Build Plate](/blog/pytorch-for-dotnet-developers-fine-tuning)
 - [6. Running a PyTorch Model in ASP.NET Core. Does It Save Time Planning 3D Prints?](/blog/pytorch-for-dotnet-developers-deployment)
 
@@ -77,15 +77,15 @@ Sixteen to fifteen. The people of Riverside can now find out exactly how late th
 
 [TOC]
 
-## Did I just beat the neural network?
+## What did the network actually decide?
 
-You beat its first suggestion. Now try **Volume · 0°** from the menu. It gets all sixteen in too. That's the network's second choice.
+Try **Volume · 0°** from the menu. It gets all sixteen in too. That's the network's second choice.
 
-Here's the rather important difference between what you just did and what I taught it to do.
+The difference is the information available at the point of decision.
 
-You looked at a particular half-finished job and decided what to move. My model decided which bit of C# should have a go before anything went on the plate. It never saw that the fence was in the way. By the time the clock turned up, PyTorch had finished work and gone home.
+You could inspect the gap and decide what to move. The model picked a C# routine before anything went on the plate. It never saw where the fence ended up. That's **open-loop planning**. A model that looks at the resulting layout before choosing its next action would be using feedback, a **closed-loop policy**.
 
-[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v1/printer-packer.zip). Here's how I checked the score. Run this in the sample directory after [setting up Python and generating the training data](/blog/pytorch-for-dotnet-developers).
+[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v1/printer-packer.zip). To reproduce the suggestions, run this in the sample directory after [setting up Python and generating the training data](/blog/pytorch-for-dotnet-developers).
 
 ```python
 from train import fit, validation, rank, jobs
@@ -107,16 +107,16 @@ There are eight successful routines for Riverside. The star marks the first sugg
 
 ## The rather expensive way to move a fence
 
-My C# would throw away the entire layout and start again. You've just demonstrated a cheaper *kind* of repair. Whether it's cheaper to find it is another matter.
+The C# fallback starts again. A local repair changes less of the layout. How much work would it take to find one automatically?
 
-Suppose I pick up each of the fifteen parts in turn. Try it in all 130 squares at four angles. For every legal move try all 520 positions and angles for the clock. I'm already entertaining up to `15 × 520 × 520` pairs of placements. That's before I've considered moving two parts.
+Pick up each of the fifteen parts in turn. Try it in all 130 squares at four angles. For every legal move try all 520 positions and angles for the clock. That's up to `15 × 520 × 520` pairs of placements before considering a second move.
 
-I can cut that down. The clock's four starting orientations have the same square base. A position which takes it over the edge is no use. And if I know which parts obstruct each possible clock position I can start with the positions where there's only one obstruction.
+You can cut that down. Start by finding the positions where the clock only clashes with a single part. That tells you which parts are worth moving.
 
-There's a nice future training example hiding in your move. Keep the stuck layout, the part that wouldn't fit, what you moved and the successful repair. To learn from that I'd need a model which actually sees the current plate. A list of sixteen catalogue IDs is identical before and after you move the fence.
+A successful repair gives you a useful training example. Keep the stuck layout, the part that wouldn't fit, what moved and whether that solved it. A model trained to choose the next move would need to see the current plate. The list of catalogue IDs is identical before and after the repair.
 
-At Riverside my second routine got the clock in anyway. Keep that trick of moving a single part in mind for the last article. I've got another station where I'll need it.
+At Riverside the second routine got the clock in anyway. Keep the single-part repair in mind for the last article. There's another station where every one of the twelve routines fails.
 
-First I've got to fit a clip to the printer. There goes the strip down the right of the plate.
+What if the parts stay the same but the printer changes? A clip on the edge of the plate is enough to invalidate a layout.
 
 Next up is [Fine-Tuning a Neural Network for a Smaller 3D Printer Build Plate](/blog/pytorch-for-dotnet-developers-fine-tuning).

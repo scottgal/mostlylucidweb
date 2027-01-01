@@ -271,7 +271,7 @@ describe('Loading bay', () => {
 
 describe('Printer Packer', () => {
     const job = name => parser.parse(figures.find(([, source]) => source.startsWith('model "' + name))[1]);
-    const standard = job('Northbridge · the overnight print');
+    const standard = job('Northbridge · sixteen parts on one plate');
     const plate = parser.printer(standard.entities, standard.plots[0].options);
 
     it('agrees with the twelve C# results and the three parts sharing a column', () => {
