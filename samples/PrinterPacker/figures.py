@@ -1,21 +1,42 @@
+"""Generate Boba build plates from validation jobs and the saved strategy scores."""
 import json
 from pathlib import Path
-parts=json.load(open('parts.json'))
-jobs=[json.loads(line) for line in open('jobs.jsonl')][7200:9000]
-r=json.load(open('ranks.json'))
-def board(i,k=6,title='Northbridge',start=None):
-    j=jobs[2*i+k%2]
-    lines=['model "'+title+'"','display {"view":"Build plate"}']
-    for n in j['ids']:
-        name=list(parts)[n]
-        lines.append(f'p{n}:Part "{name}" '+json.dumps(dict(layers=parts[name])))
-    opt=dict(width=j['width'],depth=10,plan=r[k][i][0])
-    if start is not None: opt.update(start=start)
-    lines.append('plot printer "Build plate" '+json.dumps(opt))
-    if i==26:
-        lines.append('plot printer "Clip fitted" '+json.dumps(dict(width=12,depth=10,plan=r[7][i][0])))
-        lines.append('plot printer "Fine-tuned" '+json.dumps(dict(width=12,depth=10,plan=r[9][i][0])))
-    return '\n'.join(lines)
-if __name__=='__main__':
-    for i in [11,6,26]:
-        Path(str(i)+'.boba').write_text(board(i))
+
+parts = json.loads(Path("parts.json").read_text())
+jobs = [json.loads(line) for line in Path("jobs.jsonl").read_text().splitlines()[7200:9000]]
+ranks = json.loads(Path("ranks.json").read_text())
+
+# train.py emits a pair of rankings per model, wide first, then compact.
+# Models are fixed frequency, area, linear, hidden layer and replay.
+STANDARD = 6
+ORIGINAL_ON_COMPACT = 7
+REPLAY_ON_COMPACT = 9
+
+
+def board(index, title):
+    job = jobs[2 * index]
+    lines = [f'model "{title}"', 'display {"view":"Build plate"}']
+    for part_id in job["ids"]:
+        name = list(parts)[part_id]
+        shape = json.dumps({"layers": parts[name]})
+        lines.append(f'p{part_id}:Part "{name}" {shape}')
+
+    def view(label, ranking, **options):
+        # Only the prediction is recorded. Boba computes the placements itself.
+        row = jobs[2 * index + ranking % 2]
+        settings = dict(width=row["width"], depth=10, plan=ranks[ranking][index][0], **options)
+        lines.append(f'plot printer "{label}" ' + json.dumps(settings))
+
+    if index == 314:
+        view("Build plate", STANDARD, tumble=True, full=True)
+    else:
+        view("Build plate", STANDARD)
+    if index == 26:
+        view("Clip fitted", ORIGINAL_ON_COMPACT)
+        view("Fine-tuned", REPLAY_ON_COMPACT)
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    for index, title in [(314, "Leith"), (11, "Northbridge"), (6, "Riverside"), (26, "Westbank")]:
+        Path(f"{index}.boba").write_text(board(index, title))

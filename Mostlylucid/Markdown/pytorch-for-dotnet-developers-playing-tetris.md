@@ -86,7 +86,7 @@ The difference is the information available at the point of decision.
 
 You could inspect the gap and decide what to move. The model picked a C# routine before anything went on the plate. It never saw where the fence ended up. That's **open-loop planning**. A model that looks at the resulting layout before choosing its next action would be using feedback, a **closed-loop policy**.
 
-[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v1/printer-packer.zip). To reproduce the suggestions, run this in the sample directory after [setting up Python and generating the training data](/blog/pytorch-for-dotnet-developers).
+[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v2/printer-packer.zip). To reproduce the suggestions, run this in the sample directory after [setting up Python and generating the training data](/blog/pytorch-for-dotnet-developers).
 
 ```python
 from train import fit, validation, rank, jobs

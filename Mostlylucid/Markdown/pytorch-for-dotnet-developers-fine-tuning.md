@@ -87,7 +87,7 @@ Having a field in your training data called `width` isn't much use if you've onl
 
 ## What does fine-tuning reuse?
 
-[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v1/printer-packer.zip). In `train.py` the model contains three sets of numbers.
+[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v2/printer-packer.zip). In `train.py` the model contains three sets of numbers.
 
 | Where | Calculation | Parameters |
 |---|---:|---:|
@@ -162,15 +162,20 @@ On the smaller printer replay averages 124.7 first hits against 121.7 before ada
 
 Keeping the batch size constant means replay sees half as many new examples. Could the original model retain its performance simply by seeing less of the new data?
 
-To test that, run the experiment again with one extra line in `fit` in `train.py`. Keep the first two lines below and add the third.
+The sample includes a control so you can run the comparison without editing the training loop.
 
 ```python
-        if mode == 'replay':
-            rows[:64] = train[torch.randint(len(train), (64,))]
-            rows = rows[64:]  # control run only
+from train import fit, metrics, validation
+
+for seed in (71, 72, 73):
+    base = fit("network", seed)
+    for mode in ("control", "replay"):
+        model = fit("network", seed, mode, base)
+        print(seed, mode, metrics(model, validation)[0],
+              metrics(model, validation + 1)[0])
 ```
 
-Why draw the old examples and throw them away? So the random number generator advances by the same amount. The two runs get exactly the same 64 new examples on each update. Save a copy of the file before doing this. Restore it before exporting the models for Part 6.
+In `batch_rows` both runs draw the old examples. The control then discards them with `rows[64:]`. Why bother drawing them? So the random number generator advances by the same amount. Both runs get exactly the same 64 new examples on every update.
 
 | Seed | Original, new examples only | Original, with replay | Smaller, new examples only | Smaller, with replay |
 |---|---:|---:|---:|---:|

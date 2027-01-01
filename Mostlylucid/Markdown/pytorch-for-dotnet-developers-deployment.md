@@ -67,7 +67,7 @@ That distinction matters when choosing what to measure. Do you need a good first
 
 ## Run the model in ASP.NET Core
 
-[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v1/printer-packer.zip). The ZIP contains the C# geometry, the Python training code, two exported models and the expected scores for a set of reference jobs. You can run this part without installing Python.
+[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v2/printer-packer.zip). The ZIP contains the C# geometry, the Python training code, two exported models and the expected scores for a set of reference jobs. You can run this part without installing Python.
 
 ```sh
 dotnet run -c Release -- generate
@@ -91,8 +91,12 @@ The network chooses between twelve routines. The same C# that generated the trai
 PyTorch trained the function. The ONNX file describes its calculation and weights. ONNX Runtime executes it inside the .NET process.
 
 ```python
+import torch
+from train import context, fit, ids
+
+model = fit("network")
 torch.onnx.export(
-    model, (ids[:1], context[:1]), "standard.onnx",
+    model, (ids[:1], context[:1]), "example.onnx",
     input_names=["ids", "plate"], output_names=["scores"],
     opset_version=18, dynamo=False
 )
@@ -102,7 +106,7 @@ This export accepts one job at a time. `[:1]` keeps the outer batch dimension. I
 
 ### The most dangerous bug in this application
 
-Sort `parts.json` alphabetically and the model will still load. The shapes will match. The endpoint could return 200. But the index for the station will have changed, and the weights at that index were trained for another part.
+Sort `parts.json` alphabetically and the model will still load. The shapes will match. Without a catalogue check the endpoint could return 200. But the index for the station will have changed, and the weights at that index were trained for another part.
 
 The **model contract** includes quite a bit of information that isn't apparent from the signature of `Run`.
 
@@ -115,11 +119,13 @@ The **model contract** includes quite a bit of information that isn't apparent f
 | `scores` | Twelve floats, four sorting rules with three starting angles each |
 | Geometry | Same masks, catalogue order, tie breaking, orientation and scan order |
 
+The exporter saves each name and layer mask in catalogue order in `standard.json` and `compact.json`. Before the endpoint starts, `Contract.Load` compares the current catalogue with the saved sequence. Swap two entries in a copy of `parts.json` and try `serve`. The application refuses to start. Restore the original order before continuing.
+
 Keep `parts.json`, the ONNX files and the reference cases together. Add an end-to-end test using a named request and known positions. Numeric score checks alone can miss a catalogue reordered independently of the model.
 
 ## One session per model
 
-Here's the class doing inference in `Bench.cs`.
+Here are the session and inference methods from `Bench.cs`. The sample also includes a method for checking the reference scores.
 
 ```csharp
 public sealed class Planner : IDisposable
@@ -144,7 +150,12 @@ public sealed class Planner : IDisposable
             NamedOnnxValue.CreateFromTensor("ids", products),
             NamedOnnxValue.CreateFromTensor("plate", plate)
         });
-        return result.Single().AsEnumerable<float>().ToArray();
+        // Copy the scores while the native result is still alive.
+        var scores = result.Single().AsTensor<float>();
+        if (scores.Rank != 2 || scores.Dimensions[0] != 1 ||
+            scores.Dimensions[1] != Plate.Plans || scores.Any(v => !float.IsFinite(v)))
+            throw new InvalidDataException("Expected one finite score per strategy.");
+        return scores.ToArray();
     }
 
     public void Dispose() => session.Dispose();
@@ -235,7 +246,7 @@ The [linear model won on validation](/blog/pytorch-for-dotnet-developers-custom-
 
 On the wider plate the hidden layer got sixteen more first attempts right than the linear model. Across all 900 jobs it saved just **three calls**. The timings for the two networks are closer than the variation between runs of the fixed list. Neither beat the list on elapsed time.
 
-To reproduce the follow-up, save [compare.py](https://github.com/scottgal/mostlylucidweb/blob/main/samples/PrinterPacker/compare.py) beside `train.py` in the extracted sample. With the [Python environment from Part 1](/blog/pytorch-for-dotnet-developers) active, run `python compare.py` after `generate` and `python train.py`. The script exports the linear models to a temporary directory, checks their scores against Python and runs the same C# benchmark. The original files stay in place.
+The download includes `compare.py` alongside `train.py`. With the [Python environment from Part 1](/blog/pytorch-for-dotnet-developers) active, run `python compare.py` after `generate` and `python train.py`. The script exports the linear models to a temporary directory, checks their scores against Python and runs the same C# benchmark. The original files stay in place.
 
 ## Can failed suggestions become training data?
 

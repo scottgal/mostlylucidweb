@@ -84,7 +84,7 @@ That's **multi-label classification**. A job can belong to several categories at
 
 ## Generate training labels in C#
 
-[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v1/printer-packer.zip) and run `dotnet run -c Release -- generate`. Open `Program.cs`. This loop produces the labels.
+[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v2/printer-packer.zip) and run `dotnet run -c Release -- generate`. Open `Program.cs`. This loop produces the labels.
 
 ```csharp
 var counts = Enumerable.Range(0, Plate.Plans)
@@ -95,6 +95,10 @@ var counts = Enumerable.Range(0, Plate.Plans)
 `Plate.Plans` is twelve. The C# checks the occupied cells at every height before committing a position. [Part 4](/blog/pytorch-for-dotnet-developers-custom-networks) covers the geometry. The generator saves the number of parts placed. For training, a routine gets a one if it places all sixteen parts and a zero otherwise.
 
 ```python
+import torch
+from train import jobs
+
+# One Boolean per strategy. Convert to 0.0 or 1.0 for the loss function.
 labels = torch.tensor([j['counts'] for j in jobs]).eq(16).float()
 ```
 
@@ -147,11 +151,18 @@ The code subtracts 130 from the area and divides by ten. It subtracts thirteen f
 Each raw score is a **logit**. `binary_cross_entropy_with_logits` compares each score with its own label. It penalises a large positive score on a failure and a large negative score on a success. All three of Northbridge's working strategies get credit.
 
 ```python
+from torch import nn
+from train import batch_rows, context, ids, labels
+import torch
+
+# One update on the area model from the previous example.
+optimiser = torch.optim.Adam(model.parameters(), lr=0.02)
+rows = batch_rows("base")
+optimiser.zero_grad()
 scores = model(ids[rows], context[rows])
 loss = nn.functional.binary_cross_entropy_with_logits(scores, labels[rows])
-opt.zero_grad()
 loss.backward()
-opt.step()
+optimiser.step()
 ```
 
 `rows` is a list of indices in tensor form. Indexing the table with it fetches 128 jobs at a time. That's a **batch**. The model returns a 128 by 12 table of scores. The loss function averages the errors into one number for the same `backward()` call you saw in Part 1.

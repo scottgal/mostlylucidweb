@@ -111,10 +111,11 @@ Here's the surprise. Run the 24 orientations alone and we get exactly the same 8
 
 So on this sample we could retire the upright search without losing a job. We still haven't established which approach is faster, or whether those last eight jobs are physically impossible.
 
-[Get the C# sample with the rotation experiment](https://github.com/scottgal/mostlylucidweb/tree/main/samples/PrinterPacker). From that directory run the following with .NET 10. The first command generates the original jobs. The second checks the upright results before comparing the two searches.
+[Get the C# sample with the rotation experiment](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v2/printer-packer.zip). From the extracted directory run the following with .NET 10. The first command generates the original jobs. The second checks each placement independently with a set of occupied coordinates. The third compares the two searches.
 
 ```bash
 dotnet run -c Release -- generate
+dotnet run -c Release -- verify
 dotnet run -c Release -- rotate
 ```
 

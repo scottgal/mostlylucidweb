@@ -2,7 +2,7 @@
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
-*Updated 1 January 2027. Added a worked comparison between a C# rule and a prediction learnt from examples.*
+*Updated 1 January 2027. Added the fully rotated Leith layout and the commented C# and Python sample with reproducible checks.*
 
 <hidden/>
 
@@ -142,7 +142,7 @@ We'll come back to this exact rule in [Part 4](/blog/pytorch-for-dotnet-develope
 
 If you already have a trained ONNX model that solves your problem, you can run it directly from C# with ONNX Runtime. Try that first with the supplied model.
 
-[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v1/printer-packer.zip), unpack it and open a terminal in the folder with `Plate.csproj`. You'll need the .NET 10 SDK.
+[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v2/printer-packer.zip), unpack it and open a terminal in the folder with `Plate.csproj`. You'll need the .NET 10 SDK.
 
 ```sh
 dotnet run -c Release -- generate

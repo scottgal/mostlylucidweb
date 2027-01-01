@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace PrinterPacker;
 
 public static class Rotation
@@ -7,10 +5,12 @@ public static class Rotation
     public static void Run(Plate plate)
     {
         using var model = new Planner("standard");
-        var validation = File.ReadLines("jobs.jsonl").Skip(7200).Take(1800)
-            .Select(line => JsonSerializer.Deserialize<Job>(line)!).Where(j => j.width == 13);
+        var jobs = Job.Load();
+        var fixedPlan = model.CheckReferences("standard", jobs, 13, plate).frequency[0];
+        // Use only the standard half of the 900 validation pairs. Hold both
+        // the network scores and the original sort keys fixed across policies.
+        var validation = jobs.Skip(7200).Take(1800).Where(j => j.width == 13);
         var changes = new int[4, 4];
-        var fixedPlan = JsonSerializer.Deserialize<Contract>(File.ReadAllText("standard.json"))!.frequency[0];
         foreach (var job in validation)
         {
             int[] Evaluate(bool tumble) => Enumerable.Range(0, Plate.Plans)
@@ -31,7 +31,7 @@ public static class Rotation
         for (var row = 0; row < 4; row++)
         {
             var label = new[] { "All job/strategy pairs", "Model first", "Any strategy", "Fixed first" }[row];
-            Console.WriteLine($"{label}: neither {changes[row,0]}, gained {changes[row,1]}, lost {changes[row,2]}, both {changes[row,3]}");
+            Console.WriteLine($"{label}: neither {changes[row, 0]}, gained {changes[row, 1]}, lost {changes[row, 2]}, both {changes[row, 3]}");
         }
     }
 }

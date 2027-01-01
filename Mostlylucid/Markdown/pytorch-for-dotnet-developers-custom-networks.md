@@ -136,7 +136,7 @@ if (parts.Contains(Wagon) && parts.Contains(Shelter))
 
 How many combinations would you need to maintain? Which rules would change if the wagon were a little higher?
 
-[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v1/printer-packer.zip). Here's the change to `Ranker` in `train.py`.
+[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v2/printer-packer.zip). Here's the change to `Ranker` in `train.py`.
 
 ```python
 self.head = nn.Sequential(
@@ -191,7 +191,9 @@ Here's how the approaches compare on the same 900 validation jobs. Each gets one
 Eight fewer successes makes it sound as though eight jobs went wrong. Compare the models job by job.
 
 ```python
-from train import labels
+from train import fit, labels, rank, validation
+
+model = fit("network")
 
 def first_hits(model):
     first = rank(model, validation)[:, 0]
@@ -212,8 +214,9 @@ In [Part 1](/blog/pytorch-for-dotnet-developers) we wrote a rule based on the tr
 
 ```python
 import torch
-from train import ids, parts
+from train import fit, ids, labels, parts, rank, validation
 
+model = fit("network")
 bridge = parts.index("Footbridge")
 present = (ids[validation] == bridge).any(dim=1)
 choice = rank(model, validation)[:, 0]

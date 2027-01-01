@@ -85,7 +85,7 @@ During training, the same loss that adjusts the rest of the network also updates
 
 ## How do sixteen parts become one print job?
 
-[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v1/printer-packer.zip) and open `train.py`. Here's the entire journey from catalogue IDs to the input of the final linear layer.
+[Download Printer Packer](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-printer-packer-v2/printer-packer.zip) and open `train.py`. Here's the entire journey from catalogue IDs to the input of the final linear layer.
 
 ```python
 basket = self.table(products).sum(dim=1)
