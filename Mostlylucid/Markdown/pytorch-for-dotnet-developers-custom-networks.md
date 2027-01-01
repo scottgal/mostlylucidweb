@@ -58,6 +58,7 @@ There are two technical problems here. How do you check a layout like that effic
 - **4. Teaching a Neural Network to Manage 3D Printer Layouts**
 - [4.5. Printer Packer. Can You Improve a Neural Network’s 3D Print Layout?](/blog/pytorch-for-dotnet-developers-playing-tetris)
 - [5. Fine-Tuning a Neural Network for a Smaller 3D Printer Build Plate](/blog/pytorch-for-dotnet-developers-fine-tuning)
+- [5.5. Turn It Around Again. Why Can More Rotation Options Make a 3D Packer Worse?](/blog/pytorch-for-dotnet-developers-rotation)
 - [6. Running a PyTorch Model in ASP.NET Core. Does It Save Time Planning 3D Prints?](/blog/pytorch-for-dotnet-developers-deployment)
 
 </details>
@@ -68,9 +69,21 @@ There are two technical problems here. How do you check a layout like that effic
 
 Choose **1–25**. The first layer uses 102 of the 130 squares. If a placement check only looked at that layer, it would report 28 free squares.
 
-Try this. Press **Clear plate**, pick **Gantry** and press **Place**. Pick **Clock** and move it two squares right. You're looking at the clock standing between the feet of the gantry. There's plenty of room on the first layer.
+Here's the same gantry on a strip of plate exactly as wide as the beam. Choose **Clock** and **Wagon** in turn. The packer tries to put each part between the feet.
 
-Now pick **76–100**. The top of the clock is sticking through the beam. The red cells show the collision. **Place** checks every layer, whichever one you're looking at.
+```boba
+model "What fits underneath the gantry?"
+display {"view":"Clock"}
+p8:Part "Wagon" {"layers": "####/####|####/####"}
+p10:Part "Clock" {"layers": "##/##|##/##|#./#.|##/##"}
+p20:Part "Gantry" {"layers": "#.....#/#.....#|#.....#/#.....#|#.....#/#.....#|#######/#######"}
+plot printer "Clock" {"width": 7, "depth": 2, "plan": 3, "queue": "p20 p10"}
+plot printer "Wagon" {"width": 7, "depth": 2, "plan": 3, "queue": "p20 p8"}
+```
+
+In **Clock**, pick the unplaced clock below the plate and move it two squares right. Look at **1–25** and then **76–100**. Its top sticks through the beam. **Place** checks every layer, whichever one you're looking at.
+
+Switch to **Wagon**. The wagon is twice as long as the clock, but only half as tall. It fits.
 
 Drawing a rectangle around each part as seen from above would keep the clock out. It would also keep the wagon out. Northbridge has 141 squares of enclosing rectangles and only 130 squares of plate.
 
@@ -139,32 +152,7 @@ Suppose a hidden unit gets −0.7 from a job without the wagon. Adding the wagon
 
 The wagon hasn't changed. Its effect on the answer has. That's what a **hidden layer** with a nonlinear activation allows. These numbers illustrate the calculation. They don't establish that any particular neuron has learnt the rule about the wagon.
 
-```boba
-model "Who decides where the wagon goes?"
-display {"view":"Decisions"}
-ids:Input "16 catalogue IDs"
-table:Input "24 × 8 weights"
-sum:Operation "Sum 16 embeddings"
-plate:Input "Area and width"
-join:Operation "10 inputs"
-hidden:Operation "48 values and ReLU"
-scores:Output "12 strategy scores"
-geometry:Input "Actual part shapes"
-scan:Operation "C# tries a layout"
-check:Output "16 parts or retry"
-ids --> sum : lookup
-table --> sum : read
-sum --> join : combine
-plate --> join : combine
-join --> hidden : linear
-hidden --> scores : linear
-scores --> scan : choose
-geometry --> scan : check
-scan --> check : result
-plot dag "Decisions" {"direction":"inputs"}
-```
-
-Follow the actual shapes through that diagram. They never go into the network. Their effect gets back to it through the training labels, the results of running all twelve routines in C#.
+Think back to the wagon under the gantry. The network gets the catalogue IDs, looks up the sixteen embeddings, adds them and uses the area and width as two more inputs. Only the C# packer gets the shapes. The network finds out whether they fitted through the training labels.
 
 ## What happened to Northbridge?
 

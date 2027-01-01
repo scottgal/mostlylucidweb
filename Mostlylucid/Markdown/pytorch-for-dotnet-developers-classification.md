@@ -14,63 +14,43 @@ There are twelve ways to arrange the parts for a 3D print in this example. For o
 
 All three. A classifier can learn to answer twelve separate yes or no questions in one call. That lets you teach it which strategies work without arbitrarily picking a favourite.
 
-The harder question is what information to give it. These 47 jobs all have the same total area. The first two axes show how many of the sixteen parts fitted using two different strategies. The third shows how many strategies completed the job. Switch to **What the model saw**.
+How much information does the classifier need? Switch between **Portobello**, **Northbridge** and **Meadowbank**. Each job has sixteen parts. We're placing the largest volumes first and starting at 0°.
 
 ```boba
-model "47 print jobs with the same bounding area"
-display {"view":"What fitted","focus":"j11","labels":false}
-j11:Job "Northbridge" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 13, "Outline": 13, "Solutions": 3}
-j62:Job "Portobello" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 12}
-j65:Job "Meadowbank" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 13, "Outline": 12, "Solutions": 0}
-j71:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 7}
-j80:Job "Gantry / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 9}
-j96:Job "Taxi / Gantry / Crane" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 6}
-j114:Job "Taxi / Crane / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 7}
-j167:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 10}
-j179:Job "Taxi / Crane / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 12}
-j203:Job "Gantry / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 14, "Outline": 16, "Solutions": 5}
-j208:Job "Van / Taxi / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 8}
-j212:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 9}
-j225:Job "Taxi / Gantry / Crane" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 6}
-j267:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 15, "Outline": 13, "Solutions": 1}
-j291:Job "Van / Taxi / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 10}
-j314:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 12, "Outline": 16, "Solutions": 3}
-j316:Job "Taxi / Gantry / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 8}
-j368:Job "Taxi / Gantry / Crane" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 7}
-j384:Job "Gantry / Crane / Hut" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 9}
-j403:Job "Gantry / Crane / Hut" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 15, "Solutions": 2}
-j408:Job "Taxi / Crane / Hut" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 8}
-j425:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 10, "Outline": 16, "Solutions": 5}
-j442:Job "Taxi / Gantry / Hut" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 15, "Solutions": 3}
-j443:Job "Taxi / Crane / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 4}
-j445:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 12}
-j504:Job "Gantry / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 15, "Solutions": 3}
-j542:Job "Gantry / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 13, "Outline": 15, "Solutions": 1}
-j584:Job "Van / Taxi / Hut" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 13, "Outline": 16, "Solutions": 4}
-j589:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 15, "Outline": 16, "Solutions": 10}
-j626:Job "Taxi / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 15, "Outline": 11, "Solutions": 0}
-j632:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 8}
-j634:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 9}
-j637:Job "Van / Gantry / Hut" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 15, "Outline": 16, "Solutions": 1}
-j662:Job "Gantry / Crane / Hut" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 8}
-j693:Job "Gantry / Crane / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 9}
-j705:Job "Gantry / Crane / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 15, "Solutions": 9}
-j774:Job "Gantry / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 5}
-j782:Job "Gantry / Crane / Hut" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 9}
-j792:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 14, "Outline": 16, "Solutions": 3}
-j798:Job "Van / Gantry / Crane" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 6}
-j824:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 4}
-j851:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 12, "Outline": 16, "Solutions": 4}
-j869:Job "Gantry / Crane / Hut" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 13, "Outline": 15, "Solutions": 2}
-j881:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 15, "Outline": 16, "Solutions": 4}
-j883:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 13, "Outline": 14, "Solutions": 0}
-j884:Job "Gantry / Crane / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 6}
-j885:Job "Gantry / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 8}
-view * "What fitted" Volume Outline Solutions
-view * "What the model saw" Area Width Depth
+model "Three jobs with 141 squares each"
+display {"view":"Portobello"}
+p0:Part "Station" {"layers": "####/####/####|####/####/####|####/####/####|..../####/...."}
+p1:Part "Signal" {"layers": "##../##..|.#../.#..|.#../.#..|####/####"}
+p2:Part "Footbridge" {"layers": "#...#/#...#|#...#/#...#|#####/#####|#####/#####"}
+p3:Part "Kiosk" {"layers": "###/###/###|###/###/###|###/###/###"}
+p4:Part "Water tower" {"layers": "..##./..##./.....|..##./..##./.....|.###./.###./.###.|#####/#####/#####"}
+p5:Part "Platform" {"layers": "######/######"}
+p6:Part "Locomotive" {"layers": "#####/#####|#####/#####|##..#/##..#"}
+p7:Part "Coach" {"layers": "#####/#####|#####/#####|#####/#####"}
+p8:Part "Wagon" {"layers": "####/####|####/####"}
+p9:Part "Bench" {"layers": "#..#/#..#|####/####|..../####"}
+p10:Part "Clock" {"layers": "##/##|##/##|#./#.|##/##"}
+p11:Part "Lamp" {"layers": "#../#..|#../#..|#../#..|###/###"}
+p12:Part "Shelter" {"layers": "###/..#/..#|###/..#/..#|###/###/###"}
+p13:Part "Buffet" {"layers": "####/####|####/####|####/####|.##./.##."}
+p14:Part "Tree" {"layers": ".#./.#./...|###/###/###|###/###/###|.../.#./..."}
+p15:Part "Tunnel" {"layers": "#..#/#..#/#..#|#..#/#..#/#..#|####/####/####"}
+p16:Part "Fence" {"layers": "#####|#####"}
+p17:Part "Steps" {"layers": "###/###/###|###/###/...|###/.../..."}
+p18:Part "Van" {"layers": "####/####|####/####|.###/.###"}
+p19:Part "Taxi" {"layers": "###/###|.#./.#."}
+p20:Part "Gantry" {"layers": "#.....#/#.....#|#.....#/#.....#|#.....#/#.....#|#######/#######"}
+p21:Part "Crane" {"layers": "##.../##...|##.../##...|##.../##...|#####/#####"}
+p22:Part "Hut" {"layers": "###/###/###|###/###/###|.../###/..."}
+p23:Part "Barrier" {"layers": "##../##..|####/####"}
+plot printer "Portobello" {"width": 13, "depth": 10, "plan": 0, "queue": "p1 p4 p5 p6 p7 p8 p10 p11 p12 p15 p16 p17 p19 p21 p22 p23"}
+plot printer "Northbridge" {"width": 13, "depth": 10, "plan": 0, "queue": "p0 p1 p2 p3 p7 p8 p9 p10 p11 p12 p13 p14 p17 p18 p20 p22"}
+plot printer "Meadowbank" {"width": 13, "depth": 10, "plan": 0, "queue": "p0 p1 p2 p3 p5 p6 p7 p9 p10 p11 p12 p13 p15 p18 p19 p22"}
 ```
 
-All 47 jobs collapse into one point. The view shows plate width, depth and total area of the rectangles enclosing the parts. Depth is constant, so the classifier only takes the other two values. Even those are identical for all 47 jobs.
+Portobello fits. Northbridge and Meadowbank both stop at thirteen. Now try **Volume · 180°** on each of those two. Northbridge fits all sixteen. Meadowbank still stops at thirteen.
+
+Add up the areas of the rectangles enclosing each part and you get 141 squares for all three jobs. Give the model just that total and the plate width and you've asked the same function call to produce three different sets of answers.
 
 <details>
 <summary>PyTorch for .NET Developers · Printer Packer</summary>
@@ -81,6 +61,7 @@ All 47 jobs collapse into one point. The view shows plate width, depth and total
 - [4. Teaching a Neural Network to Manage 3D Printer Layouts](/blog/pytorch-for-dotnet-developers-custom-networks)
 - [4.5. Printer Packer. Can You Improve a Neural Network’s 3D Print Layout?](/blog/pytorch-for-dotnet-developers-playing-tetris)
 - [5. Fine-Tuning a Neural Network for a Smaller 3D Printer Build Plate](/blog/pytorch-for-dotnet-developers-fine-tuning)
+- [5.5. Turn It Around Again. Why Can More Rotation Options Make a 3D Packer Worse?](/blog/pytorch-for-dotnet-developers-rotation)
 - [6. Running a PyTorch Model in ASP.NET Core. Does It Save Time Planning 3D Prints?](/blog/pytorch-for-dotnet-developers-deployment)
 
 </details>
@@ -205,7 +186,65 @@ The star marks **Volume · 0°**. Select **Volume · 180°**. The bench, clock a
 
 The classifier solved 450 of the 900 validation jobs on the first attempt and 629 within three attempts. The fixed list managed 450 and 633. Across the whole set the classifier needed 3,781 attempts against 3,774 for the fixed list.
 
-Look at just three of those 47 identical inputs.
+These 47 jobs all have the same total area. The first two axes show how many of the sixteen parts fitted using two different strategies. The third shows how many strategies completed the job. Switch to **What the model saw**.
+
+```boba
+model "47 print jobs with the same bounding area"
+display {"view":"What fitted","focus":"j11","labels":false}
+j11:Job "Northbridge" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 13, "Outline": 13, "Solutions": 3}
+j62:Job "Portobello" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 12}
+j65:Job "Meadowbank" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 13, "Outline": 12, "Solutions": 0}
+j71:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 7}
+j80:Job "Gantry / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 9}
+j96:Job "Taxi / Gantry / Crane" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 6}
+j114:Job "Taxi / Crane / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 7}
+j167:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 10}
+j179:Job "Taxi / Crane / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 12}
+j203:Job "Gantry / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 14, "Outline": 16, "Solutions": 5}
+j208:Job "Van / Taxi / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 8}
+j212:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 9}
+j225:Job "Taxi / Gantry / Crane" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 6}
+j267:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 15, "Outline": 13, "Solutions": 1}
+j291:Job "Van / Taxi / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 10}
+j314:Job "Leith" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 12, "Outline": 16, "Solutions": 3}
+j316:Job "Taxi / Gantry / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 8}
+j368:Job "Taxi / Gantry / Crane" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 7}
+j384:Job "Gantry / Crane / Hut" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 9}
+j403:Job "Gantry / Crane / Hut" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 15, "Solutions": 2}
+j408:Job "Taxi / Crane / Hut" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 8}
+j425:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 10, "Outline": 16, "Solutions": 5}
+j442:Job "Taxi / Gantry / Hut" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 15, "Solutions": 3}
+j443:Job "Taxi / Crane / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 4}
+j445:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 12}
+j504:Job "Gantry / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 15, "Solutions": 3}
+j542:Job "Gantry / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 13, "Outline": 15, "Solutions": 1}
+j584:Job "Van / Taxi / Hut" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 13, "Outline": 16, "Solutions": 4}
+j589:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 15, "Outline": 16, "Solutions": 10}
+j626:Job "Taxi / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 15, "Outline": 11, "Solutions": 0}
+j632:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 8}
+j634:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 9}
+j637:Job "Van / Gantry / Hut" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 15, "Outline": 16, "Solutions": 1}
+j662:Job "Gantry / Crane / Hut" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 8}
+j693:Job "Gantry / Crane / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 9}
+j705:Job "Gantry / Crane / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 15, "Solutions": 9}
+j774:Job "Gantry / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 5}
+j782:Job "Gantry / Crane / Hut" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 9}
+j792:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 14, "Outline": 16, "Solutions": 3}
+j798:Job "Van / Gantry / Crane" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 6}
+j824:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 4}
+j851:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 12, "Outline": 16, "Solutions": 4}
+j869:Job "Gantry / Crane / Hut" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 13, "Outline": 15, "Solutions": 2}
+j881:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 15, "Outline": 16, "Solutions": 4}
+j883:Job "Crane / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 13, "Outline": 14, "Solutions": 0}
+j884:Job "Gantry / Crane / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 6}
+j885:Job "Gantry / Hut / Barrier" {"Area": 141, "Width": 13, "Depth": 10, "Volume": 16, "Outline": 16, "Solutions": 8}
+view * "What fitted" Volume Outline Solutions
+view * "What the model saw" Area Width Depth
+```
+
+All 47 jobs collapse into one point. The view shows plate width, depth and total area of the rectangles enclosing the parts. Depth is constant, so the classifier only takes the other two values. Even those are identical for all 47 jobs.
+
+Here are the three plates from the start.
 
 | Job | Total rectangle area | Successful routines |
 |---|---:|---:|

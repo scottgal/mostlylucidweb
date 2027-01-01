@@ -72,7 +72,7 @@ public class Plate
             var placed=false;
             for(var y=0;y<Depth && !placed;y++)
             for(var x=0;x<width && !placed;x++)
-            for(var face=0;face<(tumble ? 6 : 1);face++)
+            for(var face=0;face<(tumble ? 6 : 1) && !placed;face++)
             for(var r=0;r<4;r++)
             {
                 var turn=4*face+(r+turnOrder)%4;

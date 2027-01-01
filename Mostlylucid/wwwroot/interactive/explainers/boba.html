@@ -1215,7 +1215,7 @@ body.article-mode:has(#figure.dark){background:#0c1628}
 #fextra .pp button:hover{background:#326182}
 #fextra .pp button[aria-pressed=true],#fextra .pp button.primary{color:#042336;background:#70e7d5}
 #fextra .pp button:disabled{opacity:.42}
-#fextra .pp .ppLegend button{border-left:5px solid var(--part);font-size:12px;min-height:29px;padding:4px 6px}
+#fextra .pp .ppLegend button{display:flex;align-items:center;gap:4px;border-left:5px solid var(--part);font-size:12px;min-height:29px;padding:4px 6px}
 #fextra .pp .ppNote{text-align:center;color:#d5eafa;min-height:22px}
 #fextra .pp .ppHelp{color:#acc8dd;font-size:12px;text-align:center}
 @media(max-width:540px){#fextra .pp button,#fextra .pp select{padding:5px 7px;font-size:12px}#fextra .pp .ppTools{gap:4px}#fextra .pp .ppHead{font-size:13px}#fextra .pp strong{font-size:15px}}
@@ -1453,6 +1453,11 @@ const BobaDefinition=(()=>{
    const size=(n,max)=>Number.isInteger(n)&&n>=1&&n<=max;
    const numeric=(e,k)=>valid(Number.isFinite(e.properties[k]),'Missing number '+e.id+'.'+k);
    if(kind==='printer'){
+    valid(o.full===undefined||o.full===true&&o.tumble===true,'Full rotation requires tumble.');
+    if(o.queue!==undefined){
+     const ids=typeof o.queue==='string'?o.queue.split(' '):[];
+     valid(ids.length&&new Set(ids).size===ids.length&&ids.every(id=>rows.some(e=>e.id===id)),'Check the printer queue IDs.');
+    }
     valid(o.tumble===undefined||typeof o.tumble==='boolean','Use true or false for tumble.');
     valid(size(o.width,24)&&size(o.depth,24)&&size(o.plan+1,12)&&o.plan>=0&&Number.isInteger(o.plan),'Specify plate width, depth and plan (0-11).');
     valid(rows.length>=1&&rows.length<=32&&(o.start===undefined||o.start===0||size(o.start,rows.length)),'Check the print queue and starting count.');
@@ -1759,7 +1764,8 @@ const BobaDefinition=(()=>{
   return {toys,floor,H,W,D,drop,after,moves,suggest};
  }
  // The same four orderings, three turning preferences and exact occupancy check as Geometry.cs.
- function printer(rows,{width:W,depth:D,tumble=false}){
+ function printer(rows,{width:W,depth:D,tumble=false,queue}){
+  if(queue)rows=rows.filter(e=>queue.split(' ').includes(e.id));
   // Signed axes describe the source coordinate for each destination axis.
   const spin=([x,y,z],axis)=>axis==='X'?[x,-z,y]:axis==='Y'?[z,y,-x]:[-y,x,z];
   const bases=[[1,2,3],[1,-3,2],[1,-2,-3],[1,3,-2],[3,2,-1],[-3,2,1]];
@@ -1962,6 +1968,31 @@ function decodeBoba(token){
  return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(token.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0)))
 }
 // Article plots use declared numeric properties only. No user-provided code runs.
+function partIcon(cells,tint){
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=96;
+ const c=canvas.getContext('2d');
+ const project=([x,y,z])=>[x*.88-y*.64,x*.33+y*.47-z];
+ const sorted=cells.slice().sort((a,b)=>a[0]+a[1]+a[2]-b[0]-b[1]-b[2]);
+ const faces=[];
+ for(const cell of sorted)for(let k=0;k<3;k++){
+  const corners=[[0,0],[1,0],[1,1],[0,1]].map(([a,b])=>{
+   const p=cell.slice();p[k]++;p[(k+1)%3]+=a;p[(k+2)%3]+=b;return project(p);
+  });
+  faces.push({corners,k});
+ }
+ const pts=faces.flatMap(f=>f.corners);
+ const bounds=[0,1].map(i=>[Math.min(...pts.map(p=>p[i])),Math.max(...pts.map(p=>p[i]))]);
+ const scale=88/Math.max(...bounds.map(([a,b])=>b-a));
+ c.translate(48,48);c.scale(scale,scale);c.translate(...bounds.map(([a,b])=>-(a+b)/2));
+ c.lineWidth=1/scale;c.strokeStyle='#14294199';
+ for(const {corners,k} of faces){
+  c.beginPath();for(const pt of corners)c.lineTo(...pt);c.closePath();
+  c.fillStyle=tint;c.fill();c.fillStyle=['#06162866','#06162833','#ffffff22'][k];c.fill();c.stroke();
+ }
+ return canvas.toDataURL();
+}
+
 function showBobaPlot(root, model, plot, focus){
  const rows=model.entities, opts=plot.options;
  const add=(parent,tag,text,cls)=>{
@@ -2069,9 +2100,15 @@ function showBobaPlot(root, model, plot, focus){
    const b=add(parent,'button',label);
    b.type='button';b.onclick=fn;return b;
   }
+  const comparison=!!opts.queue;
   const head=bar('ppHead');
   add(head,'strong','Printer Packer');
   const score=add(head,'b');
+  if(comparison){
+   const area=parts.reduce((n,p)=>n+p.keys[1],0);
+   const wins=Array.from({length:12},(_,i)=>pack(i).length).filter(n=>n===parts.length).length;
+   add(box,'div',area+' squares of rectangles · '+wins+' / 12 strategies fit','ppNote');
+  }
   const views=bar(),canvas=add(box,'canvas');
   canvas.width=1440;canvas.height=850;canvas.setAttribute('role','img');
   const ctx=canvas.getContext('2d');
@@ -2079,8 +2116,8 @@ function showBobaPlot(root, model, plot, focus){
   status.setAttribute('aria-live','polite');
   const actions=bar(),moves=bar(),legend=bar('ppLegend');
   const help=add(box,'div',null,'ppHelp');
-  const machine=pack(opts.plan,false);
-  let free=false,preview=false;
+  const machine=pack(opts.plan,!!opts.full);
+  let free=!!opts.full,preview=false;
   let plan=opts.plan,path=machine.slice(0,opts.start),active=null,layer=-1,angle=-1.02,tilt=.65,manual=opts.start!==undefined;
   const board=new Uint32Array(W*D);
   const range=z=>(25*z+1)+'–'+(25*z+25);
@@ -2089,13 +2126,13 @@ function showBobaPlot(root, model, plot, focus){
   views.prepend(document.createTextNode('Layers '));
   const pick=add(actions,'select');
   pick.setAttribute('aria-label','Packing strategy');
-  for(let n=0;n<12;n++)pick.add(new Option(['Volume','Outline','Base','Length'][Math.floor(n/3)]+' · '+n%3*90+'°'+(n===opts.plan?' ★':''),n));
+  for(let n=0;n<12;n++)pick.add(new Option(['Volume','Outline','Base','Length'][Math.floor(n/3)]+' · '+n%3*90+'°'+(!comparison&&n===opts.plan?' ★':''),n));
   pick.add(new Option('Manual','manual'));pick.options[12].disabled=true;
   const mode=opts.tumble?button(actions,'',()=>{free=!free;show(plan)}):null;
   const previewButton=opts.tumble?button(actions,'',()=>{preview=!preview;show(plan)}):null;
   const show=n=>{plan=n;path=pack(n,free);if(preview)path=path.slice(0,2);manual=false;active=null;paint()};
   pick.onchange=()=>show(Number(pick.value));
-  button(actions,'Replay ★',()=>{free=false;preview=false;show(opts.plan)});
+  button(actions,comparison?'Reset':'Replay ★',()=>{free=!!opts.full;preview=false;show(opts.plan)});
   button(actions,'Clear plate',()=>{manual=true;path=[];active=null;paint()});
   const undo=button(actions,'Undo',()=>{active=path.pop();manual=true;paint()});
   const cancel=button(actions,'Set aside',()=>{active=null;paint()});
@@ -2108,7 +2145,11 @@ function showBobaPlot(root, model, plot, focus){
   }
   const chips=parts.map(({id,name})=>{
    const chip=button(legend,name,()=>select(id));
-   chip.style.setProperty('--part',colors[id%colors.length]);return chip
+   const color=colors[id%colors.length];
+   const icon=document.createElement('img');
+   icon.alt='';icon.width=icon.height=28;icon.src=partIcon(parts[id].turns[0].cells,color);
+   chip.replaceChildren(icon,document.createTextNode(name));
+   chip.style.setProperty('--part',color);return chip
   });
   function aim(dx,dy,turn){
    if(!active)return;
@@ -2181,7 +2222,7 @@ function showBobaPlot(root, model, plot, focus){
    pick.selectedIndex=manual?12:plan;
    score.textContent=W*5+' × '+D*5+' mm · '+path.length+' / '+parts.length;
    layers.forEach((b,i)=>b.setAttribute('aria-pressed',String(layer===i-1)));
-   chips.forEach((b,i)=>{b.textContent=(occupied(i)?'✓ ':'')+parts[i].name;b.setAttribute('aria-pressed',String(active?.id===i))});
+   chips.forEach((b,i)=>{b.lastChild.textContent=(occupied(i)?'✓ ':'')+parts[i].name;b.setAttribute('aria-pressed',String(active?.id===i))});
    undo.disabled=!path.length;cancel.disabled=!active;
    buttons.forEach((b,i)=>b.disabled=!active||(i===5&&conflict!==-1));
    if(previewButton)previewButton.textContent=preview?'Finish layout':'First two parts';
@@ -2190,8 +2231,8 @@ function showBobaPlot(root, model, plot, focus){
    const facing=active&&(opts.tumble?['Base','Front','Top','Back','Right','Left'][active.r>>2]+' down · '+pose.w+' × '+pose.d+' × '+pose.h+' · ':'');
    status.textContent=active?parts[active.id].name+' · X '+(active.x+1)+' Y '+(active.y+1)+' · '+facing+(active.r%4)*90+'° · '+
     (conflict>=0?'Clash on layers '+range(conflict):'Clear on all layers'):
-    (complete?'All parts fit':(parts.length-path.length)+' waiting')+(opts.tumble?(free?' · 24 orientations':' · Upright'):'')+' · Model placed '+machine.length+' of '+parts.length+(manual&&!free&&!opts.tumble&&path.length>machine.length?' · You win!':'');
-   help.textContent='Choose a part to move it. Arrows steer · R rotates · Space places · drag in 3D. ★ is the suggested layout.'+(opts.tumble?' X and Y tip a part. Switching modes repacks the plate. Geometry only.':'');
+    (complete?'All parts fit':(parts.length-path.length)+' waiting')+(opts.tumble?(free?' · 24 orientations':' · Upright'):'')+(comparison?'':' · Model placed '+machine.length+' of '+parts.length)+(!comparison&&manual&&!free&&!opts.tumble&&path.length>machine.length?' · You win!':'');
+   help.textContent='Choose a part to move it. Arrows steer · R rotates · Space places · drag in 3D.'+(comparison?'':' ★ is the suggested layout.')+(opts.tumble?' X and Y tip a part. Switching modes repacks the plate. Geometry only.':'');
    draw();
   }
   paint();return;
@@ -3000,7 +3041,10 @@ function startFigure(model,token){
    if(latent?.kept)g.dataset.match=latent.kept.has(e.id)?'same':'changed';
    for(const [offset,color] of [[0,'white'],[.32,tint],[1,'#203450']])shape(grad,'stop',{offset,'stop-color':color});
    shape(g,'circle',{cx:x,cy:y,r:radius+4,fill:'transparent',stroke:active?'var(--accent)':'transparent','stroke-width':2,class:'target'});
-   shape(g,'circle',{cx:x,cy:y,r:radius,fill:'url(#'+id+')'});
+   if(latent&&e.type==='Part'&&typeof e.properties.layers==='string'&&/^[.#|/]+$/.test(e.properties.layers)&&e.properties.layers.includes('#')&&latent.sizeKey===''){
+    const width=active?38:small?21:29;
+    shape(g,'image',{href:railwayIcon(e,tint),x:x-width/2,y:y-width/2,width,height:width});
+   }else shape(g,'circle',{cx:x,cy:y,r:radius,fill:'url(#'+id+')'});
    if(group.length>1)label(g,x,y+4,group.length,12,700);
    const text=group.length>1&&!active?group.length+' together':e.name;
    if(active||labels&&(!latent||neighbour)){
@@ -3066,6 +3110,16 @@ function startFigure(model,token){
   else{position=k;render()}
  }
  let latent=null;
+ const icons=new Map();
+ function railwayIcon(e,tint){
+  const key=e.id+tint;
+  if(!icons.has(key)){
+   const slices=e.properties.layers.split('|').map(s=>s.split('/')),cells=[];
+   slices.forEach((slice,z)=>slice.forEach((row,y)=>[...row].forEach((v,x)=>{if(v==='#')cells.push([x,y,z])})));
+   icons.set(key,partIcon(cells,tint));
+  }
+  return icons.get(key);
+ }
  function openEmbedding(options){
   const space=BobaDefinition.embedding(list,options);
   const panel=$('fextra'),row=element('div','', 'frow');

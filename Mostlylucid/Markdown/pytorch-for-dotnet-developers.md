@@ -22,31 +22,33 @@ Now take away the positions.
 
 The check still works. It just can't tell you which arrangement to try first. Could a function learn to make that choice from the results of a few thousand previous attempts?
 
-That's what we'll build in this series. Here's the finished example, **Printer Packer**. A model trained in PyTorch picked the strategy, then C# worked out where to put all sixteen parts of a model railway. The interactive version below runs the same placement rules in your browser.
+Here's the finished example, **Printer Packer**. The neural network chose a strategy for printing sixteen parts of Leith station. C# decided where each part went. Six ended up on a different face. Look straight down and the parts cover 126 of the 130 squares on the plate.
 
 ```boba
-model "Northbridge · sixteen parts on one plate"
+model "Leith · sixteen parts on one plate"
 display {"view":"Build plate"}
 p0:Part "Station" {"layers": "####/####/####|####/####/####|####/####/####|..../####/...."}
 p1:Part "Signal" {"layers": "##../##..|.#../.#..|.#../.#..|####/####"}
 p2:Part "Footbridge" {"layers": "#...#/#...#|#...#/#...#|#####/#####|#####/#####"}
 p3:Part "Kiosk" {"layers": "###/###/###|###/###/###|###/###/###"}
+p5:Part "Platform" {"layers": "######/######"}
+p6:Part "Locomotive" {"layers": "#####/#####|#####/#####|##..#/##..#"}
 p7:Part "Coach" {"layers": "#####/#####|#####/#####|#####/#####"}
-p8:Part "Wagon" {"layers": "####/####|####/####"}
-p9:Part "Bench" {"layers": "#..#/#..#|####/####|..../####"}
 p10:Part "Clock" {"layers": "##/##|##/##|#./#.|##/##"}
-p11:Part "Lamp" {"layers": "#../#..|#../#..|#../#..|###/###"}
-p12:Part "Shelter" {"layers": "###/..#/..#|###/..#/..#|###/###/###"}
 p13:Part "Buffet" {"layers": "####/####|####/####|####/####|.##./.##."}
-p14:Part "Tree" {"layers": ".#./.#./...|###/###/###|###/###/###|.../.#./..."}
-p17:Part "Steps" {"layers": "###/###/###|###/###/...|###/.../..."}
+p15:Part "Tunnel" {"layers": "#..#/#..#/#..#|#..#/#..#/#..#|####/####/####"}
+p16:Part "Fence" {"layers": "#####|#####"}
 p18:Part "Van" {"layers": "####/####|####/####|.###/.###"}
-p20:Part "Gantry" {"layers": "#.....#/#.....#|#.....#/#.....#|#.....#/#.....#|#######/#######"}
+p19:Part "Taxi" {"layers": "###/###|.#./.#."}
+p21:Part "Crane" {"layers": "##.../##...|##.../##...|##.../##...|#####/#####"}
 p22:Part "Hut" {"layers": "###/###/###|###/###/###|.../###/..."}
-plot printer "Build plate" {"width": 13, "depth": 10, "plan": 2}
+p23:Part "Barrier" {"layers": "##../##..|####/####"}
+plot printer "Build plate" {"width": 13, "depth": 10, "plan": 5, "tumble": true, "full": true}
 ```
 
-Change **Volume · 180°** to **Outline · 90°**. The second strategy leaves the van, clock and lamp off the plate. Press **Replay ★** to restore the model's choice. Drag the plate to rotate it, or choose a range of layers to see how the parts share space at different heights.
+Drag the plate round. Choose **1–25** to see what touches it. Only 120 squares are occupied down there. What's covering the other six? Switch back to **3D** and look under the overhangs.
+
+Press **Try upright only**. The same suggestion still works, but the layout changes. We'll start with that simpler version and add the extra rotations in [Turn It Around Again](/blog/pytorch-for-dotnet-developers-rotation).
 
 > **What is PyTorch?** PyTorch is an open source library for building and training machine learning models. You define a function with adjustable parameters and a way to measure its errors. PyTorch calculates how each parameter affects the error. An optimiser uses that information to update the parameters.
 
@@ -105,7 +107,7 @@ Choose a rule for deciding which part comes next and an angle to try first. For 
 
 Each rule has three starting angles, 0°, 90° and 180°. A strategy starting at 180° tries 180°, 270°, 0° and 90° in that order. Four rules times three starting angles give twelve strategies. That's a deliberately small search space so we can test every suggestion.
 
-For this job, Northbridge, the model gave **Volume · 180°** the highest score. [Boba](/blog/dimensional-entities) uses that recorded prediction and recalculates the positions when you change the strategy.
+For Leith, the model gave **Outline · 180°** the highest score. [Boba](/blog/dimensional-entities) uses that recorded prediction and recalculates the positions when you change the strategy.
 
 The example uses a synthetic catalogue of 24 parts. Each reserved cell measures 5 mm on each side, including any clearance allowed for in the design. The plate is 13 by 10 cells, or 65 × 50 mm. Parts can rotate on the plate but must stay upright.
 

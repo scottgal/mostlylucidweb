@@ -95,19 +95,21 @@ The network from [Part 4](/blog/pytorch-for-dotnet-developers-custom-networks) p
 | First choice | Upright | All 24 | Gained | Lost |
 |---|---:|---:|---:|---:|
 | Always Outline · 90° | 450 | 701 | 292 | 41 |
-| Neural network | 459 | 738 | 309 | 30 |
+| Neural network | 459 | 739 | 309 | 29 |
 
-That's **279 more successful predictions without changing a single weight**. The fixed rule picked up 251 as well. If we'd changed the C# and retrained the model together, how much credit would we have given PyTorch?
+That's **280 more successful predictions without changing a single weight**. The fixed rule picked up 251 as well. If we'd changed the C# and retrained the model together, how much credit would we have given PyTorch?
 
 The network made the same suggestion both times. We changed what happened when the application followed it.
 
-In [Part 2](/blog/pytorch-for-dotnet-developers-classification) we generated twelve training answers per job by running the twelve routines. Of the 10,800 answers on these validation jobs, **4,756 changed**. There are 4,456 new successes and 300 lost ones. If we want to teach the network which routines work with the new packer, we need to run that packer over the training jobs again.
+In [Part 2](/blog/pytorch-for-dotnet-developers-classification) we generated twelve training answers per job by running the twelve routines. Of the 10,800 answers on these validation jobs, **4,755 changed**. There are 4,476 new successes and 279 lost ones. If we want to teach the network which routines work with the new packer, we need to run that packer over the training jobs again.
 
 ## What if we keep both?
 
-Try all twelve upright strategies and 683 jobs fit. Switch to all 24 orientations and 863 fit. We've gained 209 jobs and lost 29.
+Try all twelve upright strategies and 683 jobs fit. Retry the 217 failures with all 24 orientations and we recover 209 of them. **892 out of 900** fit.
 
-Keep the original search and retry its 217 failures with the new one. We recover 209 of them. **892 out of 900** fit. For the remaining eight all we've established is that both searches ran out of ideas.
+Here's the surprise. Run the 24 orientations alone and we get exactly the same 892. All 29 jobs where the network's first choice stopped working still had a solution somewhere else in the list. For Northbridge, change **Outline · 0°** to **Volume · 180°** and watch all sixteen parts go back on the plate.
+
+So on this sample we could retire the upright search without losing a job. We still haven't established which approach is faster, or whether those last eight jobs are physically impossible.
 
 [Get the C# sample with the rotation experiment](https://github.com/scottgal/mostlylucidweb/tree/main/samples/PrinterPacker). From that directory run the following with .NET 10. The first command generates the original jobs. The second checks the upright results before comparing the two searches.
 

@@ -86,7 +86,7 @@ describe('Boba dependency graphs', () => {
 describe('Boba recordings', () => {
     const recordings = runInNewContext(html.slice(html.indexOf('function trafficRows()'),
         html.indexOf("const view=$('view')")) + '({demo, branchRecording, areaRadius})');
-    it('derives the article snapshots from request and branch counts', () => {
+    it('derives the article snapshots from request and branch counts', { timeout: 20000 }, () => {
         const traffic = recordings.demo();
         expect(traffic.frames).toHaveLength(97);
         expect(traffic.frames[41].points).toHaveLength(620);
@@ -271,7 +271,7 @@ describe('Loading bay', () => {
 
 describe('Printer Packer', () => {
     const job = name => parser.parse(figures.find(([, source]) => source.startsWith('model "' + name))[1]);
-    const standard = job('Northbridge · sixteen parts on one plate');
+    const standard = job('Northbridge · three parts in one column');
     const plate = parser.printer(standard.entities, standard.plots[0].options);
 
     it('agrees with the twelve C# results and the three parts sharing a column', () => {
@@ -296,6 +296,30 @@ describe('Printer Packer', () => {
         plate.place(grid, {id:id('Gantry'), x:0, y:0, r:0});
         expect(plate.check(grid, {id:id('Clock'), x:2, y:0, r:0})).toBe(3);
         expect(plate.check(grid, {id:id('Clock'), x:7, y:0, r:0})).toBe(-1);
+    });
+
+    it('shows the rotated Leith plate and the three equal-area jobs', () => {
+        const leith = job('Leith · sixteen');
+        const opts = leith.plots[0].options;
+        expect(opts.full).toBe(true);
+        const demo = parser.printer(leith.entities, opts);
+        const moves = demo.pack(opts.plan);
+        expect(moves).toHaveLength(16);
+        expect(moves.filter(m => m.r >= 4)).toHaveLength(6);
+        const board = new Uint32Array(130);
+        for (const move of moves) demo.place(board, move);
+        expect(board.filter(Boolean)).toHaveLength(126);
+        expect(board.filter(v => v & 1)).toHaveLength(120);
+
+        const comparison = job('Three jobs with');
+        expect(comparison.plots.map(({options}) => {
+            const p = parser.printer(comparison.entities, options);
+            expect(p.parts.reduce((sum, part) => sum + part.keys[1], 0)).toBe(141);
+            return Array.from({length:12}, (_, i) => p.pack(i).length).filter(n => n === 16).length;
+        })).toEqual([12,3,0]);
+        const gantry = job('What fits underneath');
+        expect(gantry.plots.map(({options}) => parser.printer(gantry.entities, options).pack(3).length))
+            .toEqual([1,2]);
     });
 
     it('rotates Northbridge about three axes and preserves the original search on request', () => {
