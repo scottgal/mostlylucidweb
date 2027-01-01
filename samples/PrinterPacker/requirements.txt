@@ -1,0 +1,4 @@
+torch==2.8.0
+onnx==1.19.1
+onnxscript==0.4.0
+onnx-ir==0.1.10

@@ -1,0 +1,20 @@
+{
+  "parts": [
+    "Station",
+    "Footbridge",
+    "Kiosk",
+    "Water tower",
+    "Wagon",
+    "Bench",
+    "Clock",
+    "Lamp",
+    "Shelter",
+    "Tunnel",
+    "Fence",
+    "Van",
+    "Taxi",
+    "Crane",
+    "Hut",
+    "Barrier"
+  ]
+}
