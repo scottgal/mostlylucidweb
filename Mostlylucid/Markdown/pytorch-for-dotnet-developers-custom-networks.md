@@ -190,7 +190,17 @@ The hidden layer solved Northbridge on the first attempt. Would you replace the 
 
 ### Count the regressions as well as the wins
 
-On the same 900 validation jobs the linear model got **467** complete layouts on the first attempt. The new one got **459**.
+Here's how the approaches compare on the same 900 validation jobs. Each gets one attempt per job.
+
+| How the strategy was chosen | Complete plates |
+|---|---:|
+| Most successful routine in training | 450 |
+| Area and width classifier | 450 |
+| Hand-written footbridge rule from Part 1 | 461 |
+| Embeddings and a linear layer | **467** |
+| Embeddings and a hidden layer | 459 |
+
+Eight fewer successes makes it sound as though eight jobs went wrong. Compare the models job by job.
 
 ```python
 from train import labels
@@ -230,7 +240,7 @@ The network preferred **Outline · 90°** on 355 of the 607 jobs with a footbrid
 
 `torch.where` selects strategy 4 or 0 for each job, just like the C# conditional operator. The hand-written rule got **461** first choices right. The hidden layer got **459**. That gives you a useful test of an ML proposal. Before you maintain a network with 1,308 adjustable numbers, see how close you can get with one `if`.
 
-We'll keep the hidden layer for the fine-tuning experiment to measure what happens to both the embedding table and the layers that use it.
+The linear model wins this comparison. We'll keep the hidden layer for Part 5 so we can experiment with freezing the embedding table while adapting the rest. [Part 6](/blog/pytorch-for-dotnet-developers-deployment#what-about-the-linear-model) times both in .NET.
 
 Neither model can change a placement once the code has made it. In the next exercise you can. See if moving a single part is enough to complete a print.
 

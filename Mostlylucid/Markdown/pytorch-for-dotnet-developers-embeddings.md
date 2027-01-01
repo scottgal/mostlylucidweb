@@ -2,7 +2,7 @@
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
-*Updated 1 January 2027. You can inspect what the model learnt about all 24 railway parts.*
+*Updated 1 January 2027. Added a check for permutation invariance across all 900 validation jobs.*
 
 <hidden/>
 
@@ -109,9 +109,34 @@ foreach (var id in products)
         basket[column] += weights[id][column];
 ```
 
-Scanning the signal before the station shouldn't change the recommendation. Addition gives us that property, apart from floating point rounding. This is a deliberate choice about what information to discard.
-
 `torch.cat` appends the two columns in `plate`, the same scaled area and width as before.
+
+## Should the order of the IDs matter?
+
+If you select the signal before the station, should you get a different layout from somebody who selects the station first?
+
+The order in which the parts **go on the plate** matters enormously. The order in which the user **adds them to the job** tells us nothing. Summing the rows gives us **permutation invariance**. Rearrange the inputs and the sum stays the same.
+
+You could shuffle each job repeatedly during training and reward the network for returning the same answer. Here you can guarantee that property by choosing how to combine the rows. There's no need to spend training examples on it.
+
+Try reversing every list of sixteen IDs. Call the model directly so the API's catalogue sort can't hide a difference.
+
+```python
+import torch
+from train import fit, ids, context, validation
+
+model = fit("linear")
+products = ids[validation]
+plate = context[validation]
+with torch.no_grad():
+    forward = model(products, plate)
+    reverse = model(products.flip(1), plate)
+
+torch.testing.assert_close(forward, reverse, rtol=1e-5, atol=1e-5)
+print((forward.argmax(1) != reverse.argmax(1)).sum().item())
+```
+
+`flip(1)` reverses the parts within each job. `argmax(1)` gives the index of the highest score for each job. The check allows for floating point addition rounding slightly differently in a different order. **None of the 900 first choices changed.**
 
 ## Who updates the footbridge?
 
@@ -148,6 +173,8 @@ Cosine similarity measures how closely two vectors point in the same direction. 
 The **latent space** is the space defined by those learnt coordinates. To interpret it, remember what the loss rewards. Here it's accurate predictions about twelve placement routines. Two parts could have similar effects on those routines for quite different physical reasons.
 
 Try the signal. In eight dimensions its nearest neighbour after training is the fence. In the three-dimensional projection it's the crane. Only **12 of the 24** parts keep their closest neighbour after projection. Rotating the picture can't recover the other five dimensions.
+
+You can try the same experiment with named dimensions in [Boba's bookshop](/blog/dimensional-entities#which-book-sells-like-roman-roads). Move the slider from three dimensions to twelve and watch which books recover their original neighbours. The [comparison between Jo and Finn](/blog/dimensional-entities#do-you-like-me-as-much-as-i-like-you) shows what happens when you change only the picture and leave the calculation alone.
 
 Nor does column three necessarily mean height. Swap two columns throughout the table and swap the corresponding weights in the next layer. The scores stay the same.
 

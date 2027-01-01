@@ -235,7 +235,7 @@ print(best)  # 483
 
 `areas == area` makes a Boolean mask. It's the tensor equivalent of a `Where` clause. Summing down the rows gives twelve totals, one per routine.
 
-Even with access to the answers, the best possible first choice by area succeeds on **483** jobs. On **683** of the 900 jobs at least one strategy works. That leaves 200 potentially successful first attempts out of reach before training even starts.
+On these 900 validation jobs, **483** is the most first attempts any deterministic function of area and plate width could get right. That's a ceiling for this sample and these inputs. A different set of jobs could give a different ceiling. On **683** of the 900 jobs at least one strategy works. That leaves 200 potentially successful first attempts out of reach before training even starts.
 
 The JSON record already contains the information we threw away. How do you give a neural network a list of catalogue IDs?
 

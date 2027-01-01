@@ -42,7 +42,13 @@ The original suggestion now leaves the clock off the plate. Choose **Fine-tuned*
 
 All three start with the water tower at the same angle. On the smaller plate the original model picked **Outline · 90°**. After a little more training it picked **Volume · 90°**. That changed the order of the remaining parts.
 
-One successful layout shows what's possible. To decide whether the update is worth keeping, test it on both printers. Improving the new task can make a model worse at a task it already handled.
+Does that mean the update worked? There are three different questions here.
+
+* **Adaptation.** Does the new model make better suggestions for the smaller plate than the original model did?
+* **Retention.** How many successful first attempts does it keep or lose on the original plate?
+* **Generalisation.** Do those results hold for combinations of parts the model has never trained on, at both widths?
+
+That's why the same held-out jobs run on both printers. A single overall score could hide a loss on one printer behind a gain on the other.
 
 <details>
 <summary>PyTorch for .NET Developers · Printer Packer</summary>
@@ -171,7 +177,7 @@ Why draw the old examples and throw them away? So the random number generator ad
 | 72 | 435 | 461 | 121 | 124 |
 | 73 | 437 | 451 | 130 | 117 |
 
-Keeping old jobs in the batch helped on the original printer in all three runs. On the smaller printer the average gain over the control was **less than one job in 900**. Replay mainly preserved the model's ability to handle the original task.
+Keeping old jobs in the batch helped on the original printer in all three runs. On the smaller printer the average gain over the control was **less than one job in 900**. The clearest benefit of replay here is retention. These runs test new combinations of familiar parts at two known widths. They tell us very little about a third printer with a different width.
 
 <details>
 <summary>One more dimension. What if the printed case changes size over time?</summary>

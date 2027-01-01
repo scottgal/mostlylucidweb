@@ -132,7 +132,7 @@ I was rather expecting to end up back where I started.
 
 The shop and the purchases are synthetic. All the bookshop diagrams come from one set of till receipts.
 
-*Updated 1 January 2027. I’ve checked the recommendations against four weeks of receipts for all 96 readers. One book fell 74 places when I personalised the list.*
+*Updated 1 January 2027. Follow the same purchase records from a reader profile to a recommendation and its evaluation.*
 
 ## The picture I wanted to draw
 
@@ -186,6 +186,8 @@ Here are the two readers from the first picture. Each number counts purchases in
 There's a fair bit of cookery and science going on there. I used cosine similarity to compare the shape of the two profiles across all twelve columns. If you bought twice as many books as I did in every genre we'd get a perfect match.
 
 Go back up to **Jo**. In the comparison panel, switch off **Food**. Bea takes Finn's place. Switch it back on. The pearls haven't moved an inch. I've changed which measurements decide where the lines go.
+
+What would you store against Jo in the application? The purchase has a reader ID, a book ID and a date. The answer to “who's closest to Jo?” also depends on which genres you included. Store Finn's ID alone and there's no way to explain why another part of the application picked Bea.
 
 ## Do you like me as much as I like you?
 
@@ -408,6 +410,8 @@ Or pick your own **X**, **Y** and **Z**. Put Food on X, Science on Y and Art on 
 | Switch from **Interests** to **Another angle** here | Where the pearls sit. The arrows still connect the same readers. |
 | Drag to rotate either picture | Where I'm looking from. The coordinates and the matches stay the same. |
 
+That gives the application two separate decisions. Which relationships should it calculate, and which dimensions should it draw? If rotating a chart changes the recommendation, somewhere those two decisions have got mixed up.
+
 ## What happens when the fuzzy edges touch?
 
 I've been rather unfair to Bea. I've taken a relationship which has a strength and turned it into a yes or a no.
@@ -455,6 +459,8 @@ History went from **16 books to 3**. Fantasy went from **1 to 9**. I'm leaning t
 Here's what bothers me about the profile I used at the start. Suppose I'd swapped the two six-week periods round. I'd be looking at somebody who'd just got rather keen on history. My twelve numbers for Isla would be identical.
 
 I had the date of every purchase. I threw it away when I added up the books.
+
+Isla's ID is what lets us join those two observations. The dates tell us which came first. Keeping just the latest totals on the customer record would make it impossible to ask what the shop knew about Isla six weeks ago.
 
 ## Follow one reader through the crowd
 
@@ -1250,6 +1256,8 @@ The map stays put so you can follow the same title. The colours and lines show w
 
 Now choose **Back to similarities** and switch off **W1**. *Moonbase* takes the place of *Cold Case*. I've just discovered how much of that apparently strong relationship depended on the first week.
 
+The receipts haven't changed. Group them by reader and genre and you get a profile of someone's interests. Group them by title and week and you get a sales history. Both can use the same code to find a neighbour. There's a catch when you try to compare one with the other.
+
 ## How close is a customer to a book?
 
 There's a fairly obvious problem here. I've got twelve numbers for a reader and twelve numbers for a book. I can pass both arrays to exactly the same similarity function. It'll quite happily compare the reader's interest in cookery with the book's sales in week five.
@@ -1515,7 +1523,9 @@ That one reader who bought from both lists is **Lou**. I picked *The Picts*. The
 
 I've even built a trap into my little bookshop. From week nine the generator uses a second, independently chosen favourite genre for each reader. I gave the recommender eight weeks of evidence and changed the way the customers shop the following morning. With so few hits I'd be very wary of declaring a winner. And nobody actually saw a recommendation. All I've tested is whether I could anticipate a purchase.
 
-I ran into the same question again [packing five toys into a plastic tote](/blog/pytorch-for-dotnet-developers). There I can try every sequence my packer allows. I can tell you exactly how often it was my first guess that let me down and how often there wasn't a working sequence to find.
+To evaluate the recommendation, keep the candidates the reader could have been offered, the order in which they appeared and the time the list was made. Then compare it with later purchases. A book missing from the candidate list and a book pushed down 74 places by personalisation need different fixes.
+
+The same distinction turns up in [choosing a 3D printer layout](/blog/pytorch-for-dotnet-developers-deployment#did-the-model-save-a-second-print-run). There we can run all twelve strategies. Sometimes a better first guess would help. Sometimes the only working move is one the application never offered.
 
 ## Where I'd like to take this
 

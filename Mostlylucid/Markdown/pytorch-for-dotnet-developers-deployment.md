@@ -2,7 +2,7 @@
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
-*Updated 1 January 2027. Added repeat timings from the download and a final layout you can repair by hand.*
+*Updated 1 January 2027. Added an exploratory .NET benchmark for the linear model and counted where each strategy saved or lost attempts.*
 
 <hidden/>
 
@@ -196,9 +196,45 @@ Those thirty extra first attempts are a net gain. On 72 jobs the network found a
 
 On the standard printer 191 jobs exhausted all twelve strategies in both searches. That's **2,292 calls** whose cost a better first guess can't remove.
 
-On the remaining 709 jobs the model reduced attempts from 1,184 to 1,131. That's 53 saved calls to `Pack` in exchange for 900 calls to ONNX Runtime. On the smaller plate the model got ten more first choices right and made **27 more attempts** overall. Moving some correct answers further down the list can undo the savings at the top.
+On the remaining 709 jobs the model reduced attempts from 1,184 to 1,131. That's 53 saved calls to `Pack` in exchange for 900 calls to ONNX Runtime. On the smaller plate the model got ten more first choices right and made **27 more attempts** overall. Where did those extra attempts come from?
+
+## What did we ask the model to optimise?
+
+The loss in Part 2 scores twelve yes or no predictions. Each strategy gets credit for predicting whether it will complete the layout. The loss never sees how long the C# spent trying the earlier strategies.
+
+Suppose a job used to succeed on the second attempt and now succeeds on the first. That's one extra first-choice success and one call saved. On another job the first working strategy moves from second to sixth. The first-choice score doesn't change at all. The application has just spent four extra calls.
+
+Here's the actual breakdown for the 60 mm plate, comparing the model with the fixed list on each job.
+
+| Effect of using the model | Jobs | Change in calls to `Pack` |
+|---|---:|---:|
+| Found a layout sooner | 82 | −138 |
+| Same number of attempts | 736 | 0 |
+| Found a layout later | 82 | +165 |
+| **Total** | **900** | **+27** |
+
+Three quantities are easy to confuse here. The **training loss** measures the errors in the predicted outcomes. **First-choice accuracy** only looks at the strategy with the highest score. The **operational cost** includes inference and every attempt up to the first success or the end of the list.
+
+Even the number of calls is an approximation. A routine that fails after placing three parts might be cheaper than one that fails on the sixteenth. If latency is the goal, measure elapsed time on complete requests before choosing what to deploy.
 
 For this geometry the fixed list is the better deployment choice. For a more expensive mesh check, measure again. The useful comparison is the cost of all the predictions against the cost of the work they actually avoid.
+
+## What about the linear model?
+
+The [linear model won on validation](/blog/pytorch-for-dotnet-developers-custom-networks#count-the-regressions-as-well-as-the-wins). The original deployment benchmark used the hidden layer because that was the model we fine-tuned. Does the simpler version change the decision?
+
+**This follow-up is exploratory.** The original test results were already known when we added this comparison. These are the same 900 jobs, not a fresh holdout. The 65 mm version uses the Part 3 embeddings and linear layer. For 60 mm the same replay procedure from Part 5 was applied to that simpler network.
+
+| Plate | ONNX model | First try | Attempts | Model search | Fixed list in the same run |
+|---|---|---:|---:|---:|---:|
+| 65 mm | Linear | 496 | 3,426 | 68.49 ms | 62.06 ms |
+| 65 mm | Hidden layer | 512 | 3,423 | 69.42 ms | 59.80 ms |
+| 60 mm | Linear with replay | 143 | 7,887 | 124.69 ms | 116.82 ms |
+| 60 mm | Hidden layer with replay | 151 | 7,873 | 124.96 ms | 116.30 ms |
+
+On the wider plate the hidden layer got sixteen more first attempts right than the linear model. Across all 900 jobs it saved just **three calls**. The timings for the two networks are closer than the variation between runs of the fixed list. Neither beat the list on elapsed time.
+
+To reproduce the follow-up, save [compare.py](https://github.com/scottgal/mostlylucidweb/blob/main/samples/PrinterPacker/compare.py) beside `train.py` in the extracted sample. With the [Python environment from Part 1](/blog/pytorch-for-dotnet-developers) active, run `python compare.py` after `generate` and `python train.py`. The script exports the linear models to a temporary directory, checks their scores against Python and runs the same C# benchmark. The original files stay in place.
 
 ## Can failed suggestions become training data?
 
