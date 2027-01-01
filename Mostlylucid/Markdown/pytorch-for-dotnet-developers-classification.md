@@ -1,4 +1,4 @@
-# PyTorch for .NET Developers (Part 2) - Twelve Orders, Same Volume. Why Can’t My Model Tell Them Apart?
+# PyTorch for .NET Developers (Part 2) - Five Toys, 120 Packing Orders. Can I Pick One by Volume?
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
@@ -10,15 +10,28 @@
 
 <!--category-- PyTorch, .NET, C#, Python, Machine Learning, Packing, ONNX -->
 
+I've got five toys to pack into a single crate. That's 120 different orders I could hand them to my C# packer. [Last time](/blog/pytorch-for-dotnet-developers) I taught PyTorch to guess how often the catalogue order would work. That doesn't help me choose between the other 119.
+
 Maya's train set is the biggest box on the bench. If you're the one emptying the tote every time I get this wrong, I can guess what you're thinking.
 
 **Why don't you just put the big one in first?**
 
 That's going in the benchmark. I've also got a distinctly low-tech way to learn from the warehouse. Count how often each of our 120 packing sequences worked last week. Try the most successful one first.
 
-Today I want to beat that with a model that knows how much space this particular order needs.
+I'll give PyTorch two numbers, the volume of the toys and the fraction of the crate they'd fill. I want 120 scores back. Let's see if knowing how much space I need buys me anything over last week's list.
 
-[1. Five toys and a passing unit test](/blog/pytorch-for-dotnet-developers) · **2. Twelve orders, one prediction** · [3. Toy embeddings](/blog/pytorch-for-dotnet-developers-embeddings) · [4. Learning the packing order](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Play Crate Drop in 3D](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. Fine-tuning for upright boxes](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. The .NET benchmark](/blog/pytorch-for-dotnet-developers-deployment)
+<details>
+<summary>PyTorch for .NET Developers · All seven articles</summary>
+
+- [1. C# Can Check a Packing Plan. Can a Model Learn to Pick One?](/blog/pytorch-for-dotnet-developers)
+- **2. Five Toys, 120 Packing Orders. Can I Pick One by Volume?**
+- [3. Learning to Pack Toys From Product IDs and Past Mistakes](/blog/pytorch-for-dotnet-developers-embeddings)
+- [4. How a Hidden Layer Finds the One Packing Order That Works](/blog/pytorch-for-dotnet-developers-custom-networks)
+- [4.5. Crate Drop. Beat My Neural Network at a 3D Falling Block Game](/blog/pytorch-for-dotnet-developers-playing-tetris)
+- [5. Fine-Tuning a Packing Model for ‘This Way Up’. What Does It Forget?](/blog/pytorch-for-dotnet-developers-fine-tuning)
+- [6. I Saved 3,511 Packing Attempts. Why Isn't My .NET App Any Faster?](/blog/pytorch-for-dotnet-developers-deployment)
+
+</details>
 
 [TOC]
 
@@ -336,4 +349,4 @@ If my model hasn't learnt a relationship that's there, it may be underfitting. H
 
 That's what I mean by **resolution**. Project five boxes down to a total volume and I can still tell you when an order is too big. I've lost the distinction between a long thin box and a short fat one of the same volume. Let's give the model the names of the toys and see what it can learn about them.
 
-Next up is [What Does a Box Weigh in Eight Dimensions?](/blog/pytorch-for-dotnet-developers-embeddings).
+Next up is [Learning to Pack Toys From Product IDs and Past Mistakes](/blog/pytorch-for-dotnet-developers-embeddings).

@@ -1,4 +1,4 @@
-# PyTorch for .NET Developers (Part 5) - I Taught My Model to Pack Boxes Upright. What Did It Forget?
+# PyTorch for .NET Developers (Part 5) - Fine-Tuning a Packing Model for ‘This Way Up’. What Does It Forget?
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
@@ -12,15 +12,28 @@
 
 **THIS WAY UP.**
 
-I've just lost the only sequence my packer could finish for Maya.
+Three words on the side of a box and I've just lost the only way my C# packer could get Maya's five toys into one crate. [I'd only just taught a neural network to find it.](/blog/pytorch-for-dotnet-developers-custom-networks)
 
 The jigsaw had to lie flat across the puzzle cube and the dominoes. The train set had to stand four units high. Our new supplier wants every product to keep its catalogue height. I can still turn a box round on the floor. I can't tip it over.
 
 I've run the C# placer again. All 120 sequences fail for Maya under that rule. There is nothing I can do to my neural network to make one of those answers right.
 
-Could I have saved myself all 120 attempts?
+I've got a warehouse full of the old stock as well. If I fine-tune the model on the new boxes, will it still know what to do with the old ones?
 
-[1. Five toys and a passing unit test](/blog/pytorch-for-dotnet-developers) · [2. Twelve orders, one prediction](/blog/pytorch-for-dotnet-developers-classification) · [3. Toy embeddings](/blog/pytorch-for-dotnet-developers-embeddings) · [4. Learning the packing order](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Play Crate Drop in 3D](/blog/pytorch-for-dotnet-developers-playing-tetris) · **5. Fine-tuning for upright boxes** · [6. The .NET benchmark](/blog/pytorch-for-dotnet-developers-deployment)
+First though, could I have saved myself all 120 attempts?
+
+<details>
+<summary>PyTorch for .NET Developers · All seven articles</summary>
+
+- [1. C# Can Check a Packing Plan. Can a Model Learn to Pick One?](/blog/pytorch-for-dotnet-developers)
+- [2. Five Toys, 120 Packing Orders. Can I Pick One by Volume?](/blog/pytorch-for-dotnet-developers-classification)
+- [3. Learning to Pack Toys From Product IDs and Past Mistakes](/blog/pytorch-for-dotnet-developers-embeddings)
+- [4. How a Hidden Layer Finds the One Packing Order That Works](/blog/pytorch-for-dotnet-developers-custom-networks)
+- [4.5. Crate Drop. Beat My Neural Network at a 3D Falling Block Game](/blog/pytorch-for-dotnet-developers-playing-tetris)
+- **5. Fine-Tuning a Packing Model for ‘This Way Up’. What Does It Forget?**
+- [6. I Saved 3,511 Packing Attempts. Why Isn't My .NET App Any Faster?](/blog/pytorch-for-dotnet-developers-deployment)
+
+</details>
 
 [TOC]
 

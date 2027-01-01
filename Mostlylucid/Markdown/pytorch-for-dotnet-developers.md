@@ -1,4 +1,4 @@
-# PyTorch for .NET Developers - My Unit Test Passes. Why Is There Still a Toy on the Floor?
+# PyTorch for .NET Developers - C# Can Check a Packing Plan. Can a Model Learn to Pick One?
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
@@ -14,9 +14,11 @@ Maya's ordered a jigsaw, a box of dominoes, a puzzle cube, a train set and a dic
 
 I've got them on the packing bench. Between them they take up 109 cubic units. The plastic tote holds 120.
 
-**Which one do I put in first?**
+Give me a packing order and my C# can tell you whether it works. There's a line missing just before that call.
 
-I can tell you something useful about the order with one line of C#.
+**Which order do I try first?**
+
+Here's the bit I've already written.
 
 ```csharp
 var enoughRoom = boxes.Sum(Volume) <= Volume(tote);
@@ -118,7 +120,18 @@ Why use PyTorch for that last one? I'd like to change how we represent a product
 
 We'll meet embeddings, ranking and fine-tuning along the way. If you've ever wondered what a model learns about a word, we'll be able to print every number ours learnt about a cube. We can even watch it forget something.
 
-**1. Five toys and a passing unit test** · [2. Twelve orders, one prediction](/blog/pytorch-for-dotnet-developers-classification) · [3. Toy embeddings](/blog/pytorch-for-dotnet-developers-embeddings) · [4. Learning the packing order](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Play Crate Drop in 3D](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. Fine-tuning for upright boxes](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. The .NET benchmark](/blog/pytorch-for-dotnet-developers-deployment)
+<details>
+<summary>PyTorch for .NET Developers · All seven articles</summary>
+
+- **1. C# Can Check a Packing Plan. Can a Model Learn to Pick One?**
+- [2. Five Toys, 120 Packing Orders. Can I Pick One by Volume?](/blog/pytorch-for-dotnet-developers-classification)
+- [3. Learning to Pack Toys From Product IDs and Past Mistakes](/blog/pytorch-for-dotnet-developers-embeddings)
+- [4. How a Hidden Layer Finds the One Packing Order That Works](/blog/pytorch-for-dotnet-developers-custom-networks)
+- [4.5. Crate Drop. Beat My Neural Network at a 3D Falling Block Game](/blog/pytorch-for-dotnet-developers-playing-tetris)
+- [5. Fine-Tuning a Packing Model for ‘This Way Up’. What Does It Forget?](/blog/pytorch-for-dotnet-developers-fine-tuning)
+- [6. I Saved 3,511 Packing Attempts. Why Isn't My .NET App Any Faster?](/blog/pytorch-for-dotnet-developers-deployment)
+
+</details>
 
 [TOC]
 
@@ -270,4 +283,4 @@ There are two different problems here. Did the optimiser find the best answer fo
 
 I can answer both because I've got a working packer. Now I'd like a function that takes the contents of **this** shipment and tells me which of the 120 columns to try. That's considerably harder to write as a division.
 
-Next up is [Twelve Orders, Same Volume. Why Can’t My Model Tell Them Apart?](/blog/pytorch-for-dotnet-developers-classification).
+Next up is [Five Toys, 120 Packing Orders. Can I Pick One by Volume?](/blog/pytorch-for-dotnet-developers-classification).

@@ -10,15 +10,26 @@
 
 <!--category-- PyTorch, .NET, C#, Python, Machine Learning, Packing, ONNX -->
 
-I've got two files on disk, each about 45 KB. Give either one a shopping basket and it'll suggest which toy to put in the tote first.
+I've got two neural networks on disk, each about 45 KB. One learnt to pack toy boxes any way up. [The other learnt to keep them upright.](/blog/pytorch-for-dotnet-developers-fine-tuning) Both tell my C# code which packing order to try first.
 
-Can I make the warehouse software cheaper by calling one of them?
+I took 2,000 orders for boxes I could turn any way up. Trying last week's most successful packing plans first took 64,192 attempts. Trying them in the order the network suggested took 60,681. Then I looked at the stopwatch.
 
-I need to know three things. How often can I skip the rest of the search? How much did it cost me to get that answer? And what happens when the model gets it wrong?
+519.4 milliseconds before. **520.9 after.**
 
-I'm going to put the model in an ASP.NET Core app and measure the whole packing operation. I've kept 2,000 shipments out of every decision about the weights. Today's the first time we score them.
+I'd quite like to know where my 3,511 saved calls went. I'll show you how I wired the models into ASP.NET Core with ONNX Runtime, then we'll time the packing code on its own and find out which orders we're spending all that time on. I kept these 2,000 shipments out of every decision about the weights.
 
-[1. Five toys and a passing unit test](/blog/pytorch-for-dotnet-developers) · [2. Twelve orders, one prediction](/blog/pytorch-for-dotnet-developers-classification) · [3. Toy embeddings](/blog/pytorch-for-dotnet-developers-embeddings) · [4. Learning the packing order](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Play Crate Drop in 3D](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. Fine-tuning for upright boxes](/blog/pytorch-for-dotnet-developers-fine-tuning) · **6. The .NET benchmark**
+<details>
+<summary>PyTorch for .NET Developers · All seven articles</summary>
+
+- [1. C# Can Check a Packing Plan. Can a Model Learn to Pick One?](/blog/pytorch-for-dotnet-developers)
+- [2. Five Toys, 120 Packing Orders. Can I Pick One by Volume?](/blog/pytorch-for-dotnet-developers-classification)
+- [3. Learning to Pack Toys From Product IDs and Past Mistakes](/blog/pytorch-for-dotnet-developers-embeddings)
+- [4. How a Hidden Layer Finds the One Packing Order That Works](/blog/pytorch-for-dotnet-developers-custom-networks)
+- [4.5. Crate Drop. Beat My Neural Network at a 3D Falling Block Game](/blog/pytorch-for-dotnet-developers-playing-tetris)
+- [5. Fine-Tuning a Packing Model for ‘This Way Up’. What Does It Forget?](/blog/pytorch-for-dotnet-developers-fine-tuning)
+- **6. I Saved 3,511 Packing Attempts. Why Isn't My .NET App Any Faster?**
+
+</details>
 
 [TOC]
 

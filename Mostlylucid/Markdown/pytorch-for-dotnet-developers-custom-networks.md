@@ -1,4 +1,4 @@
-# PyTorch for .NET Developers (Part 4) - Five Toys, One Box. Can a Neural Network Pick the Right Packing Order?
+# PyTorch for .NET Developers (Part 4) - How a Hidden Layer Finds the One Packing Order That Works
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
@@ -12,9 +12,9 @@
 
 I've written a bit of C# to pack five toys into a box. It works perfectly provided you hand it the toys in exactly the right order.
 
-There are 120 ways to hand it the toys. It fails on 119 of them.
+I've handed it Maya's jigsaw, dominoes, puzzle cube, train set and dice tower in all 120 possible orders. **It fails on 119 of them.**
 
-I know that because I gave it Maya's jigsaw, dominoes, puzzle cube, train set and dice tower in every possible order. My code takes the next toy, turns it until it finds a space and leaves it there. Once the train's in, the train's staying in.
+My code takes the next toy, turns it until it finds a space and leaves it there. Once the train's in, the train's staying in.
 
 **Can I teach a neural network to pick the one order that works on its first go?**
 
@@ -24,7 +24,18 @@ Here's what I'd like it to spot. The top of the cube makes a perfectly good shel
 
 I'm going to add a **hidden layer** so the network can learn which toys work well together. I'll leave the C# alone. If this works, the only thing that'll change on the packing bench is the order I hand over the toys.
 
-[1. Five toys and a passing unit test](/blog/pytorch-for-dotnet-developers) · [2. Twelve orders, one prediction](/blog/pytorch-for-dotnet-developers-classification) · [3. Toy embeddings](/blog/pytorch-for-dotnet-developers-embeddings) · **4. Learning the packing order** · [4.5. Play Crate Drop in 3D](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. Fine-tuning for upright boxes](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. The .NET benchmark](/blog/pytorch-for-dotnet-developers-deployment)
+<details>
+<summary>PyTorch for .NET Developers · All seven articles</summary>
+
+- [1. C# Can Check a Packing Plan. Can a Model Learn to Pick One?](/blog/pytorch-for-dotnet-developers)
+- [2. Five Toys, 120 Packing Orders. Can I Pick One by Volume?](/blog/pytorch-for-dotnet-developers-classification)
+- [3. Learning to Pack Toys From Product IDs and Past Mistakes](/blog/pytorch-for-dotnet-developers-embeddings)
+- **4. How a Hidden Layer Finds the One Packing Order That Works**
+- [4.5. Crate Drop. Beat My Neural Network at a 3D Falling Block Game](/blog/pytorch-for-dotnet-developers-playing-tetris)
+- [5. Fine-Tuning a Packing Model for ‘This Way Up’. What Does It Forget?](/blog/pytorch-for-dotnet-developers-fine-tuning)
+- [6. I Saved 3,511 Packing Attempts. Why Isn't My .NET App Any Faster?](/blog/pytorch-for-dotnet-developers-deployment)
+
+</details>
 
 [TOC]
 
@@ -501,4 +512,4 @@ So I've fixed the order and changed the question. Give me a possible landing and
 
 Fancy a game? [Play Crate Drop against my neural network](/blog/pytorch-for-dotnet-developers-playing-tetris)
 
-Or carry on to [I Taught My Model to Pack Boxes Upright. What Did It Forget?](/blog/pytorch-for-dotnet-developers-fine-tuning).
+Back in the warehouse, I've just had a delivery of boxes with arrows on them. [What happens when I fine-tune the model to keep them upright?](/blog/pytorch-for-dotnet-developers-fine-tuning).

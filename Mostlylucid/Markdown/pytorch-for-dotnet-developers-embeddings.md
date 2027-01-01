@@ -1,4 +1,4 @@
-# PyTorch for .NET Developers (Part 3) - What Does a Box Weigh in Eight Dimensions?
+# PyTorch for .NET Developers (Part 3) - Learning to Pack Toys From Product IDs and Past Mistakes
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
@@ -10,6 +10,10 @@
 
 <!--category-- PyTorch, .NET, C#, Python, Machine Learning, Packing, ONNX -->
 
+I gave [my first ranking model](/blog/pytorch-for-dotnet-developers-classification) twelve different orders and got the same answer twelve times. Fair enough. I'd added up the volume of the boxes and thrown away the shopping list.
+
+This time I'm keeping the list.
+
 Maya's puzzle cube measures 3 × 3 × 3. Her train set is a little longer along one axis. I know that because I've got the catalogue open.
 
 Can a model discover anything useful about those two products if I never show it their individual dimensions?
@@ -18,7 +22,18 @@ I'm going to give it their IDs and the results of a few thousand packing attempt
 
 > An **embedding** is a list of numbers representing something. The `float[]` I get from a text embedding model for [semantic search on this blog](/blog/semantic-search-with-onnx-and-qdrant) is one. Today I'll train my own little table of them.
 
-[1. Five toys and a passing unit test](/blog/pytorch-for-dotnet-developers) · [2. Twelve orders, one prediction](/blog/pytorch-for-dotnet-developers-classification) · **3. Toy embeddings** · [4. Learning the packing order](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Play Crate Drop in 3D](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. Fine-tuning for upright boxes](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. The .NET benchmark](/blog/pytorch-for-dotnet-developers-deployment)
+<details>
+<summary>PyTorch for .NET Developers · All seven articles</summary>
+
+- [1. C# Can Check a Packing Plan. Can a Model Learn to Pick One?](/blog/pytorch-for-dotnet-developers)
+- [2. Five Toys, 120 Packing Orders. Can I Pick One by Volume?](/blog/pytorch-for-dotnet-developers-classification)
+- **3. Learning to Pack Toys From Product IDs and Past Mistakes**
+- [4. How a Hidden Layer Finds the One Packing Order That Works](/blog/pytorch-for-dotnet-developers-custom-networks)
+- [4.5. Crate Drop. Beat My Neural Network at a 3D Falling Block Game](/blog/pytorch-for-dotnet-developers-playing-tetris)
+- [5. Fine-Tuning a Packing Model for ‘This Way Up’. What Does It Forget?](/blog/pytorch-for-dotnet-developers-fine-tuning)
+- [6. I Saved 3,511 Packing Attempts. Why Isn't My .NET App Any Faster?](/blog/pytorch-for-dotnet-developers-deployment)
+
+</details>
 
 [TOC]
 
@@ -357,6 +372,6 @@ The only plan that works has moved from fifth place in Part 2 to **second**. I'd
 
 What can my current scoring function do with the cube? For any given plan, it multiplies the cube's eight numbers by eight weights for that position and adds the result. In the same position its contribution is identical whether the next product is a little flat box or another enormous cube.
 
-I'd quite like the answer to depend on what else I'm trying to squeeze in.
+What I'd like to know is whether the cube makes a useful shelf for the jigsaw **given that I've also got a box of dominoes**. Where in that sum can I put the words ‘given that’?
 
-Next up is [Five Toys, One Box. Can a Neural Network Pick the Right Packing Order?](/blog/pytorch-for-dotnet-developers-custom-networks).
+Next up is [How a Hidden Layer Finds the One Packing Order That Works](/blog/pytorch-for-dotnet-developers-custom-networks).

@@ -1,4 +1,4 @@
-# PyTorch for .NET Developers (Part 4.5) - Can You Beat My Neural Network at Crate Drop in 3D?
+# PyTorch for .NET Developers (Part 4.5) - Crate Drop. Beat My Neural Network at a 3D Falling Block Game
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
@@ -12,7 +12,9 @@
 
 I wanted to play a 3D falling block game against a neural network I'd trained in PyTorch.
 
-So I wrote one. It's called **Crate Drop**. You've got the crate on the left. My network's got the one on the right. Same awkward floor, same six wooden toys, same order. Whoever gets more of them below the rim wins.
+In [Part 4](/blog/pytorch-for-dotnet-developers-custom-networks) my network picked the order and my code decided where the toys went. I've swapped the jobs round. The duck always comes first. You and the network each decide where to drop it.
+
+It's called **Crate Drop**. You've got the crate on the left. My network's got the one on the right. Same awkward floor, same six wooden toys, same order. Whoever gets more of them below the rim wins.
 
 Press **Play**. The duck's about to fall. Use the arrows to steer it across the floor, **Q**, **W** and **E** to turn it about three different axes and **Space** to drop it. On a phone use the buttons below the crates. The faint outline shows where it'll land. Red means it'll stick out.
 
@@ -48,7 +50,18 @@ Six to five. I had as many goes as I liked and I wrote the game. I'm counting it
 
 </details>
 
-[1. Five toys and a passing unit test](/blog/pytorch-for-dotnet-developers) · [2. Twelve orders, one prediction](/blog/pytorch-for-dotnet-developers-classification) · [3. Toy embeddings](/blog/pytorch-for-dotnet-developers-embeddings) · [4. Learning the packing order](/blog/pytorch-for-dotnet-developers-custom-networks) · **4.5. Play Crate Drop in 3D** · [5. Fine-tuning for upright boxes](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. The .NET benchmark](/blog/pytorch-for-dotnet-developers-deployment)
+<details>
+<summary>PyTorch for .NET Developers · All seven articles</summary>
+
+- [1. C# Can Check a Packing Plan. Can a Model Learn to Pick One?](/blog/pytorch-for-dotnet-developers)
+- [2. Five Toys, 120 Packing Orders. Can I Pick One by Volume?](/blog/pytorch-for-dotnet-developers-classification)
+- [3. Learning to Pack Toys From Product IDs and Past Mistakes](/blog/pytorch-for-dotnet-developers-embeddings)
+- [4. How a Hidden Layer Finds the One Packing Order That Works](/blog/pytorch-for-dotnet-developers-custom-networks)
+- **4.5. Crate Drop. Beat My Neural Network at a 3D Falling Block Game**
+- [5. Fine-Tuning a Packing Model for ‘This Way Up’. What Does It Forget?](/blog/pytorch-for-dotnet-developers-fine-tuning)
+- [6. I Saved 3,511 Packing Attempts. Why Isn't My .NET App Any Faster?](/blog/pytorch-for-dotnet-developers-deployment)
+
+</details>
 
 [TOC]
 
@@ -279,4 +292,4 @@ Give it the two pictures of Oscar's floor after the first move. Hide the labels.
 
 I think I'd better give it the height.
 
-Next up is [I Taught My Model to Pack Boxes Upright. What Did It Forget?](/blog/pytorch-for-dotnet-developers-fine-tuning).
+Next up is [Fine-Tuning a Packing Model for ‘This Way Up’. What Does It Forget?](/blog/pytorch-for-dotnet-developers-fine-tuning).
