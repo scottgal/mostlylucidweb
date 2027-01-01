@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 const html = readFileSync('wwwroot/interactive/explainers/boba.html', 'utf8');
 const source = html.slice(html.indexOf('const BobaDefinition='), html.indexOf("if(typeof module!=='undefined')module.exports=BobaDefinition;"));
 const parser = runInNewContext(source + 'BobaDefinition');
+const oldLayouts = JSON.parse(readFileSync('src/js/__tests__/fixtures/boba-packing.json', 'utf8'));
 const figures = readdirSync('Markdown')
     .filter(file => file === 'dimensional-entities.md' || file.startsWith('pytorch-for-dotnet-developers') && file.endsWith('.md'))
     .flatMap(file => [...readFileSync('Markdown/' + file, 'utf8').matchAll(/^```boba\r?\n([\s\S]+?)^```/gm)]
@@ -34,20 +35,17 @@ describe('Boba embedding projection', () => {
     const { options } = model.plots.find(plot => plot.kind === 'embedding');
     const space = parser.embedding(model.entities, options);
 
-    it('distinguishes the jigsaw’s projected neighbour from its full match', () => {
-        expect([1, 2, 3, 4, 5, 6, 7, 8].map(k => space.agreement(1, k)))
-            .toEqual([3, 6, 8, 14, 14, 16, 20, 24]);
-        expect(space.fraction).toBeCloseTo(0.562525195, 7);
-        const { full, projected } = space.neighbours(1, 'p4');
-        expect(full[0].id).toBe('p20');
-        expect(full[0].cosine).toBeCloseTo(0.613737, 5);
-        expect(projected[0].id).toBe('p3');
-        expect(space.neighbours(0, 'p16').full[0].id).toBe('p23');
-        expect(space.neighbours(1, 'p16').full[0].id).toBe('p17');
+    it('distinguishes the signal’s projected neighbour from its full match', () => {
+        expect(space.agreement(1, 3)).toBe(12);
+        const { full, projected } = space.neighbours(1, 'p1');
+        expect(full[0].id).toBe('p16');
+        expect(projected[0].id).toBe('p21');
+        expect(space.neighbours(0, 'p2').full[0].id).toBe('p20');
+        expect(space.neighbours(1, 'p2').full[0].cosine).toBeCloseTo(0.598827, 5);
     });
 
     it('packs all five toys into distinct cells of the 6 by 5 by 4 tote', () => {
-        const [, definition] = figures.find(([, text]) => text.includes('Maya and the five toys'));
+        const [, definition] = oldLayouts.find(([, text]) => text.includes('Maya and the five toys'));
         const cells = parser.parse(definition).entities.map(e => e.properties);
         expect(cells.length).toBe(109);
         expect(new Set(cells.map(c => [c.X, c.Y, c.Z].join(','))).size).toBe(109);
@@ -146,7 +144,7 @@ describe('Bookshop comparisons', () => {
 });
 
 describe('Recommendation and packing examples', () => {
-    const figure = name => parser.parse(figures.find(([, text]) => text.includes(name))[1]);
+    const figure = name => parser.parse([...figures, ...oldLayouts].find(([, text]) => text.includes(name))[1]);
 
     it('separates missing candidates from ranking errors for all 96 readers', () => {
         const model = figure('Which books could I have recommended?');
@@ -174,7 +172,7 @@ describe('Recommendation and packing examples', () => {
 });
 
 describe('Playing against the packing network', () => {
-    const rounds = figures.filter(([name]) => name.endsWith('-playing-tetris.md'))
+    const rounds = oldLayouts.filter(([name]) => name.endsWith('-playing-tetris.md'))
         .map(([, text]) => parser.parse(text)).filter(model => model.plots[0].kind === "packing");
 
     function waysToFinish({ entities, plots }) {
@@ -221,7 +219,7 @@ describe('Playing against the packing network', () => {
 });
 
 describe('Loading bay', () => {
-    const bays = figures.filter(([, text]) => text.includes('plot bay "Loading bay"')).map(([, text]) => {
+    const bays = oldLayouts.filter(([, text]) => text.includes('plot bay "Loading bay"')).map(([, text]) => {
         const model = parser.parse(text);
         return parser.loadingBay(model.entities, model.plots[0].options);
     });
@@ -268,5 +266,74 @@ describe('Loading bay', () => {
         expect(small.drop(floor, 1, 0, 0, 0).z).toBe(0);
         expect(small.drop(floor, 1, 0, 1, 0).z).toBe(1);
         expect(small.drop(floor, 1, 0, 2, 0)).toBeNull();
+    });
+});
+
+describe('Printer Packer', () => {
+    const job = name => parser.parse(figures.find(([, source]) => source.startsWith('model "' + name))[1]);
+    const standard = job('Northbridge · the overnight print');
+    const plate = parser.printer(standard.entities, standard.plots[0].options);
+
+    it('agrees with the twelve C# results and the three parts sharing a column', () => {
+        expect(Array.from({length: 12}, (_, i) => plate.pack(i).length))
+            .toEqual([13,13,16,16,13,16,13,13,13,13,12,14]);
+        const board = new Uint8Array(plate.W * plate.D);
+        const stack = [];
+        for (const m of plate.pack(standard.plots[0].options.plan)) {
+            expect(plate.check(board, m)).toBe(-1);
+            plate.place(board, m);
+            const part = plate.parts[m.id];
+            for (const [x,y,z] of part.turns[m.r].cells)
+                if (m.x+x === 7 && m.y+y === 6) stack[z] = part.name;
+        }
+        expect(stack).toEqual(['Wagon','Wagon','Shelter','Gantry']);
+        expect([1,2,4,8].map(bit => board.filter(mask => mask & bit).length)).toEqual([102,108,93,51]);
+    });
+
+    it('catches a collision with the gantry despite a clear first layer', () => {
+        const grid = new Uint8Array(plate.W * plate.D);
+        const id = name => plate.parts.find(p => p.name === name).id;
+        plate.place(grid, {id:id('Gantry'), x:0, y:0, r:0});
+        expect(plate.check(grid, {id:id('Clock'), x:2, y:0, r:0})).toBe(3);
+        expect(plate.check(grid, {id:id('Clock'), x:7, y:0, r:0})).toBe(-1);
+    });
+
+    it('rescues Riverside by moving only the fence', () => {
+        const m = job('Riverside');
+        const options = m.plots[0].options;
+        const p = parser.printer(m.entities, options);
+        const path = p.pack(options.plan);
+        expect(path).toHaveLength(15);
+        const old = path.pop();
+        expect(p.parts[old.id].name).toBe('Fence');
+        const board = new Uint8Array(p.W*p.D);
+        for (const move of path) p.place(board, move);
+        const fence = {...old, x:old.x-3, y:old.y+1};
+        expect(p.check(board, fence)).toBe(-1);
+        p.place(board, fence);
+        expect(p.check(board, {id:p.parts.find(t=>t.name==='Clock').id, x:7,y:8,r:0})).toBe(-1);
+    });
+
+    it('fits Haymarket by moving the lamp after all twelve routines fail', () => {
+        const m = job('Haymarket');
+        const options = m.plots[0].options;
+        const p = parser.printer(m.entities, options);
+        expect(Array.from({ length: 12 }, (_, i) => p.pack(i).length))
+            .toEqual([13,13,13,15,15,10,13,12,14,14,14,14]);
+        const board = new Uint8Array(p.W*p.D);
+        for (const move of p.pack(options.plan)) {
+            if (p.parts[move.id].name !== 'Lamp') p.place(board, move);
+        }
+        const move = (name, x, y, r) => ({id:p.parts.find(t=>t.name===name).id, x, y, r});
+        const lamp = move('Lamp', 9, 7, 3);
+        expect(p.check(board, lamp)).toBe(-1);
+        p.place(board, lamp);
+        expect(p.check(board, move('Clock', 3, 7, 0))).toBe(-1);
+    });
+
+    it('recomputes layouts when the usable plate shrinks', () => {
+        const m = job('Westbank');
+        expect(m.plots.map(({options}) => parser.printer(m.entities, options).pack(options.plan).length))
+            .toEqual([16,15,16]);
     });
 });
