@@ -49,13 +49,13 @@ plot packing "Packing bench" {"width":6,"depth":5,"height":4}
 
 This is [Boba](/blog/dimensional-entities), the visualiser I built for these articles. You pick the next toy. My packing algorithm decides where it goes. Pick another, or press **Finish** to try the rest in catalogue order. Drag the tote round in **3D** or choose **2D layers** to look at one slice at a time, starting at the floor.
 
-Try **Catalogue order**. I've got the jigsaw, the dominoes and the puzzle cube in. Now where the hell am I going to put the train set? I haven't even got to the dice tower yet.
+Try **Catalogue order**. I've got the jigsaw, the dominoes and the puzzle cube in. Where am I going to put the train set? I haven't even got to the dice tower yet.
 
 Press **Empty** and see if you can beat it.
 
 I've already written [the C# that checks whether I can put a box somewhere](/blog/packing-algorithms-in-csharp). In this example I start at the bottom, scan across each row and put each box in the first position and orientation that works. If I get stuck I empty the tote and try the boxes in a different order.
 
-Five boxes give me 5 × 4 × 3 × 2 × 1 possible orders. I ran all 120. If you got down to the last box and couldn't get the bloody thing in, you've got plenty of company.
+Five boxes give me 5 × 4 × 3 × 2 × 1 possible orders. I ran all 120. I got as far as the last box 45 times. Here's where the failures happened.
 
 | Where I got stuck | Sequences |
 |---|---:|
@@ -118,7 +118,7 @@ Why use PyTorch for that last one? I'd like to change how we represent a product
 
 We'll meet embeddings, ranking and fine-tuning along the way. If you've ever wondered what a model learns about a word, we'll be able to print every number ours learnt about a cube. We can even watch it forget something.
 
-**1. Which Box Goes In First?** · [2. Can I Skip the Search?](/blog/pytorch-for-dotnet-developers-classification) · [3. What Does a Box Weigh in Eight Dimensions?](/blog/pytorch-for-dotnet-developers-embeddings) · [4. The Only Sequence My Packer Found](/blog/pytorch-for-dotnet-developers-custom-networks) · [5. This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. Was the Model Worth Building?](/blog/pytorch-for-dotnet-developers-deployment)
+**1. Which Box Goes In First?** · [2. Can I Skip the Search?](/blog/pytorch-for-dotnet-developers-classification) · [3. What Does a Box Weigh in Eight Dimensions?](/blog/pytorch-for-dotnet-developers-embeddings) · [4. The Only Sequence My Packer Found](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Can You Beat My Neural Network at Crate Drop?](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. Was the Model Worth Building?](/blog/pytorch-for-dotnet-developers-deployment)
 
 [TOC]
 

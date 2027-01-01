@@ -20,7 +20,7 @@ I've run the C# placer again. All 120 sequences fail for Maya under that rule. T
 
 Could I have saved myself all 120 attempts?
 
-[1. Which Box Goes In First?](/blog/pytorch-for-dotnet-developers) · [2. Can I Skip the Search?](/blog/pytorch-for-dotnet-developers-classification) · [3. What Does a Box Weigh in Eight Dimensions?](/blog/pytorch-for-dotnet-developers-embeddings) · [4. The Only Sequence My Packer Found](/blog/pytorch-for-dotnet-developers-custom-networks) · **5. This Way Up** · [6. Was the Model Worth Building?](/blog/pytorch-for-dotnet-developers-deployment)
+[1. Which Box Goes In First?](/blog/pytorch-for-dotnet-developers) · [2. Can I Skip the Search?](/blog/pytorch-for-dotnet-developers-classification) · [3. What Does a Box Weigh in Eight Dimensions?](/blog/pytorch-for-dotnet-developers-embeddings) · [4. The Only Sequence My Packer Found](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Can You Beat My Neural Network at Crate Drop?](/blog/pytorch-for-dotnet-developers-playing-tetris) · **5. This Way Up** · [6. Was the Model Worth Building?](/blog/pytorch-for-dotnet-developers-deployment)
 
 [TOC]
 
@@ -39,7 +39,7 @@ plot packing "Packing bench" {"width":6,"depth":5,"height":4,"order":"cube tower
 
 Look at the train set in the left tote. At **Z = 0** it takes up nine squares. Switch to **Z = 3** and it's still there. I stood it on end. On the right I need twelve squares for it and the placer has already given up.
 
-That tells me I've picked a duff sequence. How do I know the other 119 are hopeless too?
+That rules out one sequence. How do I know the other 119 will fail?
 
 | Upright toy | Floor squares | Height |
 |---|---:|---:|

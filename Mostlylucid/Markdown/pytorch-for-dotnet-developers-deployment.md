@@ -18,7 +18,7 @@ I need to know three things. How often can I skip the rest of the search? How mu
 
 I'm going to put the model in an ASP.NET Core app and measure the whole packing operation. I've kept 2,000 shipments out of every decision about the weights. Today's the first time we score them.
 
-[1. Which Box Goes In First?](/blog/pytorch-for-dotnet-developers) · [2. Can I Skip the Search?](/blog/pytorch-for-dotnet-developers-classification) · [3. What Does a Box Weigh in Eight Dimensions?](/blog/pytorch-for-dotnet-developers-embeddings) · [4. The Only Sequence My Packer Found](/blog/pytorch-for-dotnet-developers-custom-networks) · [5. This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning) · **6. Was the Model Worth Building?**
+[1. Which Box Goes In First?](/blog/pytorch-for-dotnet-developers) · [2. Can I Skip the Search?](/blog/pytorch-for-dotnet-developers-classification) · [3. What Does a Box Weigh in Eight Dimensions?](/blog/pytorch-for-dotnet-developers-embeddings) · [4. The Only Sequence My Packer Found](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Can You Beat My Neural Network at Crate Drop?](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning) · **6. Was the Model Worth Building?**
 
 [TOC]
 
@@ -48,7 +48,7 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:5179/pack -ContentType appl
 
 Read `packFirstToLast`. Cube, tower, train, dominoes, jigsaw. One attempt. The response includes the actual sizes and positions we drew in [Part 4](/blog/pytorch-for-dotnet-developers-custom-networks).
 
-Now set `upright` to true. Same contents. 120 attempts and no winner. That's a valid search result. Send `"Unicorn"` in place of `"Jigsaw"` and you get a 400. I don't sell unicorns. I know, a shocking omission in a toy shop.
+Now set `upright` to true. Same contents. 120 attempts and no winner. That's a valid search result. Send `"Unicorn"` in place of `"Jigsaw"` and you get a 400. I still don't sell unicorns.
 
 ## What do I need from Python?
 

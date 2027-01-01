@@ -10,7 +10,7 @@
 
 <!--category-- PyTorch, .NET, C#, Python, Machine Learning, Packing, ONNX -->
 
-Maya's train set is the biggest box on the bench. If you're the poor sod who's got to empty the tote every time I get this wrong, you've probably got a question for me.
+Maya's train set is the biggest box on the bench. If you're the one emptying the tote every time I get this wrong, I can guess what you're thinking.
 
 **Why don't you just put the big one in first?**
 
@@ -18,7 +18,7 @@ That's going in the benchmark. I've also got a distinctly low-tech way to learn 
 
 Today I want to beat that with a model that knows how much space this particular order needs.
 
-[1. Which Box Goes In First?](/blog/pytorch-for-dotnet-developers) · **2. Can I Skip the Search?** · [3. What Does a Box Weigh in Eight Dimensions?](/blog/pytorch-for-dotnet-developers-embeddings) · [4. The Only Sequence My Packer Found](/blog/pytorch-for-dotnet-developers-custom-networks) · [5. This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. Was the Model Worth Building?](/blog/pytorch-for-dotnet-developers-deployment)
+[1. Which Box Goes In First?](/blog/pytorch-for-dotnet-developers) · **2. Can I Skip the Search?** · [3. What Does a Box Weigh in Eight Dimensions?](/blog/pytorch-for-dotnet-developers-embeddings) · [4. The Only Sequence My Packer Found](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Can You Beat My Neural Network at Crate Drop?](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. Was the Model Worth Building?](/blog/pytorch-for-dotnet-developers-deployment)
 
 [TOC]
 

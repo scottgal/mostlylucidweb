@@ -2,7 +2,7 @@
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
-*Updated 1 January 2027. I’ve checked which orders the hidden layer rescued and which ones it lost.*
+*Updated 1 January 2027. I've taken the toys out of their boxes. You can now turn them and drop them into a crate with a raised floor.*
 
 <hidden/>
 
@@ -18,7 +18,7 @@ At least that's the intention. The C# packer never gets all five in.
 
 I've given it a peculiar restriction. Decide how helpful a train set is in a particular position, add that to how helpful a cube is and keep doing that until I've run out of toys. I'd like to let the network learn that the combination matters.
 
-[1. Which Box Goes In First?](/blog/pytorch-for-dotnet-developers) · [2. Can I Skip the Search?](/blog/pytorch-for-dotnet-developers-classification) · [3. What Does a Box Weigh in Eight Dimensions?](/blog/pytorch-for-dotnet-developers-embeddings) · **4. The Only Sequence My Packer Found** · [5. This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. Was the Model Worth Building?](/blog/pytorch-for-dotnet-developers-deployment)
+[1. Which Box Goes In First?](/blog/pytorch-for-dotnet-developers) · [2. Can I Skip the Search?](/blog/pytorch-for-dotnet-developers-classification) · [3. What Does a Box Weigh in Eight Dimensions?](/blog/pytorch-for-dotnet-developers-embeddings) · **4. The Only Sequence My Packer Found** · [4.5. Can You Beat My Neural Network at Crate Drop?](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. Was the Model Worth Building?](/blog/pytorch-for-dotnet-developers-deployment)
 
 [TOC]
 
@@ -449,6 +449,50 @@ DDDTTT    DDDTTT    DDDTTT    ...TTT
 
 Eleven dots. We knew there'd be eleven empty cells before we started. Finding somewhere useful to leave them was the difficult bit.
 
-I've made a fairly important assumption about that jigsaw. I've turned it on its side. Tomorrow the supplier is going to stick a label on the box.
+## With knobs on
 
-Next up is [This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning).
+My train set is a rectangular box. Which is all very well until somebody takes the train out of it.
+
+Suppose I've got a wooden bridge. Look at it end on. The hashes are wood.
+
+```text
+####
+#..#
+```
+
+It's two blocks deep, so imagine two of those stuck together. The smallest box I could put it in takes up sixteen little cubes. The bridge takes up twelve. I can get a raised bit of the floor between its feet. Try that with the box.
+
+I've made a bigger crate, six across, four deep and five high, with moulded steps in the base. Press **Practice**. Move the hammer towards the back, tip it onto its side and drop it. Now turn the bridge over. Watch what happens to the faint outline showing where it'll land. Drag the crate round to see underneath the arch.
+
+```boba
+model "Crate Drop · the workshop"
+display {"view":"Loading bay"}
+hammer:Toy "Hammer" {"mask":"###/.#./.#./.#.|###/.#./.#./.#."}
+bridge:Toy "Bridge" {"mask":"####/#..#|####/#..#"}
+boat:Toy "Boat" {"mask":"..../####/.##.|.##./####/.##.|..../####/.##."}
+train:Toy "Train" {"mask":"#..#/####|#..#/####"}
+duck:Toy "Duck" {"mask":".##/.#./###|.../.#./###"}
+castle:Toy "Castle" {"mask":"#.#.#/#####|...../#####"}
+step:Toy "Step" {"mask":"##./###|##./###|.../###"}
+plot bay "Loading bay" {"floor":"110000/000000/000001/000012","height":5}
+```
+
+For each square on the floor I keep the height of the pile above it. For each little cube in the toy I know how far up it is from the bottom of the toy. So how far up do I have to put the whole thing?
+
+```csharp
+int LandingHeight(int[,] pile, IEnumerable<(int X, int Y, int Z)> toy,
+                  int x, int y)
+    => toy.Max(c => pile[x + c.X, y + c.Y] - c.Z);
+```
+
+Put a foot over a step one unit high and I have to lift the bridge by one. Put the arch over the same step and I subtract one. The feet can sit on the floor. The largest of those answers wins because every cube has to clear what's underneath it.
+
+That's enough for a straight drop. If I wanted to slide a train in through the arch afterwards I'd need to remember which cells were empty underneath. I've also cheerfully assumed a toy balanced on one corner will stay there.
+
+There's a snag with my 120 outputs. Seven toys would give me 5,040 possible orders. And now I can choose **where** to put each one, with up to 24 ways of turning it round.
+
+So I've fixed the order and changed the question. Give me a possible landing and I'll ask a little network for a single score. I can call the same function for every legal landing, however many there are. The other crate shows you what happens when I let it pick the highest score each time.
+
+I made a game of it. [Can You Beat My Neural Network at Crate Drop?](/blog/pytorch-for-dotnet-developers-playing-tetris)
+
+Or carry on to [This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning).

@@ -18,7 +18,7 @@ I'm going to give it their IDs and the results of a few thousand packing attempt
 
 > An **embedding** is a list of numbers representing something. The `float[]` I get from a text embedding model for [semantic search on this blog](/blog/semantic-search-with-onnx-and-qdrant) is one. Today I'll train my own little table of them.
 
-[1. Which Box Goes In First?](/blog/pytorch-for-dotnet-developers) · [2. Can I Skip the Search?](/blog/pytorch-for-dotnet-developers-classification) · **3. What Does a Box Weigh in Eight Dimensions?** · [4. The Only Sequence My Packer Found](/blog/pytorch-for-dotnet-developers-custom-networks) · [5. This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. Was the Model Worth Building?](/blog/pytorch-for-dotnet-developers-deployment)
+[1. Which Box Goes In First?](/blog/pytorch-for-dotnet-developers) · [2. Can I Skip the Search?](/blog/pytorch-for-dotnet-developers-classification) · **3. What Does a Box Weigh in Eight Dimensions?** · [4. The Only Sequence My Packer Found](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Can You Beat My Neural Network at Crate Drop?](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. Was the Model Worth Building?](/blog/pytorch-for-dotnet-developers-deployment)
 
 [TOC]
 

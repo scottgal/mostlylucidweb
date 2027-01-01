@@ -172,3 +172,101 @@ describe('Recommendation and packing examples', () => {
         expect(fallback.placed.at(-1)).toEqual({id:'jigsaw',x:2,y:0,z:3,w:4,d:3,h:1});
     });
 });
+
+describe('Playing against the packing network', () => {
+    const rounds = figures.filter(([name]) => name.endsWith('-playing-tetris.md'))
+        .map(([, text]) => parser.parse(text)).filter(model => model.plots[0].kind === "packing");
+
+    function waysToFinish({ entities, plots }) {
+        function count(order, remaining) {
+            if (parser.pack(entities, plots[0].options, order).failed) return 0;
+            if (!remaining.length) return 1;
+            return remaining.reduce((sum, id) =>
+                sum + count([...order, id], remaining.filter(other => other !== id)), 0);
+        }
+        const ids = entities.map(e => e.id);
+        return Object.fromEntries(ids.map(id => [id, count([id], ids.filter(other => other !== id))]));
+    }
+
+    it('allows every opening for Molly and only the doll for Oscar', () => {
+        expect(waysToFinish(rounds[0])).toEqual({ yoyo: 3, kite: 3, robot: 4, train: 6, tower: 6 });
+        expect(waysToFinish(rounds[1])).toEqual({ yoyo: 0, robot: 0, doll: 2, train: 0, tower: 0 });
+    });
+
+    it('counts only winning continuations of the chosen opening', () => {
+        for (const { entities, plots } of rounds) {
+            expect(plots[0].options.winningSequences).toBe(true);
+            const count = prefix => parser.winningSequences(entities, plots[0].options, prefix);
+            const molly = entities.some(e => e.id === 'kite');
+            expect(count([])).toBe(molly ? 22 : 2);
+            expect(count(['train'])).toBe(molly ? 6 : 0);
+            if (!molly) {
+                const order = ['doll', 'tower', 'train', 'robot', 'yoyo'];
+                expect(order.map((_, i) => count(order.slice(0, i + 1)))).toEqual([2, 2, 2, 1, 1]);
+            }
+        }
+    });
+
+    it('shows matching footprints but different heights on the first move', () => {
+        const { entities, plots } = rounds[2];
+        const opts = plots[0].options;
+        const first = parser.pack(entities, opts, opts.order.split(' '));
+        const second = parser.pack(entities, opts, opts.compare.split(' '));
+        expect(opts.start).toBe(1);
+        expect(first.placed[0]).toMatchObject({ x: 0, y: 0, w: 3, d: 4, h: 3 });
+        expect(second.placed[0]).toMatchObject({ x: 0, y: 0, w: 3, d: 4, h: 2 });
+        expect(first.failed).toBe('robot');
+        expect(second.failed).toBeNull();
+    });
+});
+
+describe('Loading bay', () => {
+    const bays = figures.filter(([, text]) => text.includes('plot bay "Loading bay"')).map(([, text]) => {
+        const model = parser.parse(text);
+        return parser.loadingBay(model.entities, model.plots[0].options);
+    });
+    const small = bays.find(bay => bay.W === 5);
+    const large = bays.find(bay => bay.W === 6);
+
+    function play(bay, choices) {
+        let top = bay.floor;
+        const path = [];
+        for (let i = 0; i < bay.toys.length; i++) {
+            const move = choices ? bay.drop(top, i, ...choices[i]) : bay.suggest(top, i);
+            if (!move?.fits) break;
+            const { r, x, y, z } = move;
+            const next = top.slice();
+            let supported = false;
+            for (const [a, b, c] of bay.toys[i].turns[r].cells) {
+                const index = (b + y) * bay.W + a + x;
+                expect(c + z).toBeGreaterThanOrEqual(top[index]);
+                expect(c + z).toBeLessThan(bay.H);
+                if (c + z === top[index]) supported = true;
+                next[index] = Math.max(next[index], c + z + 1);
+            }
+            expect(supported).toBe(true);
+            expect(bay.after(top, move)).toEqual(next);
+            path.push([r, x, y]);
+            top = next;
+        }
+        return path;
+    }
+
+    it('reproduces the PyTorch landings in both crates', () => {
+        expect(play(small)).toEqual([[12,1,0],[7,0,2],[13,3,1],[22,1,0],[8,0,0]]);
+        expect(play(large)).toEqual([[4,0,0],[9,2,0],[3,3,0],[7,2,0],[1,0,0],[18,1,2]]);
+    });
+
+    it('lets a player win both challenges', () => {
+        expect(play(small, [[0,1,0],[7,1,2],[23,2,0],[0,0,2],[0,2,2],[3,0,0]])).toHaveLength(6);
+        expect(play(large, [[7,0,1],[5,0,0],[5,2,0],[6,0,0],[3,3,2],[3,4,0],[19,2,0]])).toHaveLength(7);
+    });
+
+    it('fits a raised floor under the bridge and rejects an overhang', () => {
+        const floor = small.floor.map(() => 0);
+        floor[1] = 1;
+        expect(small.drop(floor, 1, 0, 0, 0).z).toBe(0);
+        expect(small.drop(floor, 1, 0, 1, 0).z).toBe(1);
+        expect(small.drop(floor, 1, 0, 2, 0)).toBeNull();
+    });
+});
