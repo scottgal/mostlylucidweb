@@ -1,4 +1,4 @@
-# PyTorch for .NET Developers (Part 6) - Was the Model Worth Building?
+# PyTorch for .NET Developers (Part 6) - I Saved 3,511 Packing Attempts. Why Isn't My .NET App Any Faster?
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
@@ -18,7 +18,7 @@ I need to know three things. How often can I skip the rest of the search? How mu
 
 I'm going to put the model in an ASP.NET Core app and measure the whole packing operation. I've kept 2,000 shipments out of every decision about the weights. Today's the first time we score them.
 
-[1. Which Box Goes In First?](/blog/pytorch-for-dotnet-developers) · [2. Can I Skip the Search?](/blog/pytorch-for-dotnet-developers-classification) · [3. What Does a Box Weigh in Eight Dimensions?](/blog/pytorch-for-dotnet-developers-embeddings) · [4. The Only Sequence My Packer Found](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Can You Beat My Neural Network at Crate Drop?](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning) · **6. Was the Model Worth Building?**
+[1. Five toys and a passing unit test](/blog/pytorch-for-dotnet-developers) · [2. Twelve orders, one prediction](/blog/pytorch-for-dotnet-developers-classification) · [3. Toy embeddings](/blog/pytorch-for-dotnet-developers-embeddings) · [4. Learning the packing order](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Play Crate Drop in 3D](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. Fine-tuning for upright boxes](/blog/pytorch-for-dotnet-developers-fine-tuning) · **6. The .NET benchmark**
 
 [TOC]
 
@@ -99,7 +99,7 @@ I learnt this the hard way with embeddings. A perfectly good array of floats is 
 
 The dimensions and placement code travel with the application. If I change these I'd version the application and bundle together. The hashes catch an accidental mixture of files. They don't authenticate the publisher or detect every change in my C#.
 
-## Give it an application lifetime
+## How many times should ASP.NET Core load a 45 KB model?
 
 ```csharp
 builder.Services.AddSingleton<Adviser>();
@@ -184,7 +184,7 @@ I've moved one sequence to the front. Every sequence I could try before is still
 
 A real Bloom filter can tell me a key is definitely absent. A learned negative here could hide the only valid sequence. If I'd let the model discard candidates, this would be a rather different experiment.
 
-## Did it pay?
+## Can ONNX beat a list I sorted last week?
 
 Stop the server. First try `dotnet run -c Release -- lookup`. I get **5.71 microseconds per ordinary basket** and **5.36 microseconds upright**. That's the median of seven warmed passes of 2,000 baskets each, divided by 2,000. I include choosing the tote, constructing the tensors, calling ONNX Runtime and finding the largest score. The baskets are already sorted. I haven't tried placing a single toy yet.
 
@@ -206,7 +206,7 @@ I ran it again from the extracted download. The frequency list took 536.2 ms and
 
 Where did all the work go? Every policy found a layout for 1,525 orders. The other 475 each consumed 120 attempts. That's **57,000** of the 62,445 calls for the single-suggestion policy. Even a perfect first guess on every solvable shipment would leave me with 58,525 calls if I keep that search guarantee.
 
-## What did the model actually speed up?
+## How did 475 orders eat 57,000 attempts?
 
 Subtract those 57,000 attempts from each row and divide what's left by the 1,525 shipments my placer could pack.
 

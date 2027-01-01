@@ -1,4 +1,4 @@
-# PyTorch for .NET Developers (Part 5) - This Way Up
+# PyTorch for .NET Developers (Part 5) - I Taught My Model to Pack Boxes Upright. What Did It Forget?
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
@@ -20,7 +20,7 @@ I've run the C# placer again. All 120 sequences fail for Maya under that rule. T
 
 Could I have saved myself all 120 attempts?
 
-[1. Which Box Goes In First?](/blog/pytorch-for-dotnet-developers) · [2. Can I Skip the Search?](/blog/pytorch-for-dotnet-developers-classification) · [3. What Does a Box Weigh in Eight Dimensions?](/blog/pytorch-for-dotnet-developers-embeddings) · [4. The Only Sequence My Packer Found](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Can You Beat My Neural Network at Crate Drop?](/blog/pytorch-for-dotnet-developers-playing-tetris) · **5. This Way Up** · [6. Was the Model Worth Building?](/blog/pytorch-for-dotnet-developers-deployment)
+[1. Five toys and a passing unit test](/blog/pytorch-for-dotnet-developers) · [2. Twelve orders, one prediction](/blog/pytorch-for-dotnet-developers-classification) · [3. Toy embeddings](/blog/pytorch-for-dotnet-developers-embeddings) · [4. Learning the packing order](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Play Crate Drop in 3D](/blog/pytorch-for-dotnet-developers-playing-tetris) · **5. Fine-tuning for upright boxes** · [6. The .NET benchmark](/blog/pytorch-for-dotnet-developers-deployment)
 
 [TOC]
 
@@ -58,7 +58,7 @@ Remember my lovely passing unit test? I've still got eleven cubic units to spare
 
 What about everybody else?
 
-## Change the rule in one place
+## Which way up is a train set?
 
 This is the filter on orientations in `Warehouse.cs`.
 
@@ -347,7 +347,7 @@ Replay kept more original first hits on **all five seeds**. On average I kept ab
 
 Then I looked at the size of the files.
 
-## An option I have because the model is tiny
+## What if I just keep both 45 KB models?
 
 Keep both.
 
@@ -357,4 +357,4 @@ With a large language model I might have strong reasons to share most of the wei
 
 We'll take seed 7 for both, keep the original packer as our fallback and finally open the test set.
 
-Next up is [Was the Model Worth Building?](/blog/pytorch-for-dotnet-developers-deployment).
+Next up is [I Saved 3,511 Packing Attempts. Why Isn't My .NET App Any Faster?](/blog/pytorch-for-dotnet-developers-deployment).

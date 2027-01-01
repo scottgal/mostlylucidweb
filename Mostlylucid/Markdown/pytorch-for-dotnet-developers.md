@@ -1,4 +1,4 @@
-# PyTorch for .NET Developers - Which Box Goes In First?
+# PyTorch for .NET Developers - My Unit Test Passes. Why Is There Still a Toy on the Floor?
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
@@ -118,7 +118,7 @@ Why use PyTorch for that last one? I'd like to change how we represent a product
 
 We'll meet embeddings, ranking and fine-tuning along the way. If you've ever wondered what a model learns about a word, we'll be able to print every number ours learnt about a cube. We can even watch it forget something.
 
-**1. Which Box Goes In First?** · [2. Can I Skip the Search?](/blog/pytorch-for-dotnet-developers-classification) · [3. What Does a Box Weigh in Eight Dimensions?](/blog/pytorch-for-dotnet-developers-embeddings) · [4. The Only Sequence My Packer Found](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Can You Beat My Neural Network at Crate Drop?](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. Was the Model Worth Building?](/blog/pytorch-for-dotnet-developers-deployment)
+**1. Five toys and a passing unit test** · [2. Twelve orders, one prediction](/blog/pytorch-for-dotnet-developers-classification) · [3. Toy embeddings](/blog/pytorch-for-dotnet-developers-embeddings) · [4. Learning the packing order](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Play Crate Drop in 3D](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. Fine-tuning for upright boxes](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. The .NET benchmark](/blog/pytorch-for-dotnet-developers-deployment)
 
 [TOC]
 
@@ -270,4 +270,4 @@ There are two different problems here. Did the optimiser find the best answer fo
 
 I can answer both because I've got a working packer. Now I'd like a function that takes the contents of **this** shipment and tells me which of the 120 columns to try. That's considerably harder to write as a division.
 
-Next up is [Can I Skip the Search?](/blog/pytorch-for-dotnet-developers-classification).
+Next up is [Twelve Orders, Same Volume. Why Can’t My Model Tell Them Apart?](/blog/pytorch-for-dotnet-developers-classification).

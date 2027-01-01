@@ -1,4 +1,4 @@
-# PyTorch for .NET Developers (Part 2) - Can I Skip the Search?
+# PyTorch for .NET Developers (Part 2) - Twelve Orders, Same Volume. Why Can’t My Model Tell Them Apart?
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
@@ -18,7 +18,7 @@ That's going in the benchmark. I've also got a distinctly low-tech way to learn 
 
 Today I want to beat that with a model that knows how much space this particular order needs.
 
-[1. Which Box Goes In First?](/blog/pytorch-for-dotnet-developers) · **2. Can I Skip the Search?** · [3. What Does a Box Weigh in Eight Dimensions?](/blog/pytorch-for-dotnet-developers-embeddings) · [4. The Only Sequence My Packer Found](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Can You Beat My Neural Network at Crate Drop?](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. Was the Model Worth Building?](/blog/pytorch-for-dotnet-developers-deployment)
+[1. Five toys and a passing unit test](/blog/pytorch-for-dotnet-developers) · **2. Twelve orders, one prediction** · [3. Toy embeddings](/blog/pytorch-for-dotnet-developers-embeddings) · [4. Learning the packing order](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Play Crate Drop in 3D](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. Fine-tuning for upright boxes](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. The .NET benchmark](/blog/pytorch-for-dotnet-developers-deployment)
 
 [TOC]
 

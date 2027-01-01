@@ -1,4 +1,4 @@
-# PyTorch for .NET Developers (Part 4.5) - Can You Beat My Neural Network at Crate Drop?
+# PyTorch for .NET Developers (Part 4.5) - Can You Beat My Neural Network at Crate Drop in 3D?
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
@@ -48,11 +48,11 @@ Six to five. I had as many goes as I liked and I wrote the game. I'm counting it
 
 </details>
 
-[1. Which Box Goes In First?](/blog/pytorch-for-dotnet-developers) · [2. Can I Skip the Search?](/blog/pytorch-for-dotnet-developers-classification) · [3. What Does a Box Weigh in Eight Dimensions?](/blog/pytorch-for-dotnet-developers-embeddings) · [4. The Only Sequence My Packer Found](/blog/pytorch-for-dotnet-developers-custom-networks) · **4.5. Can You Beat My Neural Network at Crate Drop?** · [5. This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. Was the Model Worth Building?](/blog/pytorch-for-dotnet-developers-deployment)
+[1. Five toys and a passing unit test](/blog/pytorch-for-dotnet-developers) · [2. Twelve orders, one prediction](/blog/pytorch-for-dotnet-developers-classification) · [3. Toy embeddings](/blog/pytorch-for-dotnet-developers-embeddings) · [4. Learning the packing order](/blog/pytorch-for-dotnet-developers-custom-networks) · **4.5. Play Crate Drop in 3D** · [5. Fine-tuning for upright boxes](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. The .NET benchmark](/blog/pytorch-for-dotnet-developers-deployment)
 
 [TOC]
 
-## What am I playing against?
+## How does a neural network decide where to drop a duck?
 
 In [Part 4](/blog/pytorch-for-dotnet-developers-custom-networks) I trained a network to put five boxes in order. I can't ask it where to drop a duck. There's nowhere in any of its 120 answers to tell me to move it one square to the right.
 
@@ -279,4 +279,4 @@ Give it the two pictures of Oscar's floor after the first move. Hide the labels.
 
 I think I'd better give it the height.
 
-Next up is [This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning).
+Next up is [I Taught My Model to Pack Boxes Upright. What Did It Forget?](/blog/pytorch-for-dotnet-developers-fine-tuning).

@@ -1,8 +1,8 @@
-# PyTorch for .NET Developers (Part 4) - The Only Sequence My Packer Found
+# PyTorch for .NET Developers (Part 4) - Five Toys, One Box. Can a Neural Network Pick the Right Packing Order?
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
-*Updated 1 January 2027. I've taken the toys out of their boxes. You can now turn them and drop them into a crate with a raised floor.*
+*Updated 1 January 2027. Try packing the loose toys in 3D after we’ve found somewhere for Maya’s jigsaw.*
 
 <hidden/>
 
@@ -10,15 +10,21 @@
 
 <!--category-- PyTorch, .NET, C#, Python, Machine Learning, Packing, ONNX -->
 
-Put Maya's puzzle cube in first. Now what?
+I've written a bit of C# to pack five toys into a box. It works perfectly provided you hand it the toys in exactly the right order.
 
-The model we built [last time](/blog/pytorch-for-dotnet-developers-embeddings) puts the train set in next. Then the dominoes, the dice tower and finally the jigsaw.
+There are 120 ways to hand it the toys. It fails on 119 of them.
 
-At least that's the intention. The C# packer never gets all five in.
+I know that because I gave it Maya's jigsaw, dominoes, puzzle cube, train set and dice tower in every possible order. My code takes the next toy, turns it until it finds a space and leaves it there. Once the train's in, the train's staying in.
 
-I've given it a peculiar restriction. Decide how helpful a train set is in a particular position, add that to how helpful a cube is and keep doing that until I've run out of toys. I'd like to let the network learn that the combination matters.
+**Can I teach a neural network to pick the one order that works on its first go?**
 
-[1. Which Box Goes In First?](/blog/pytorch-for-dotnet-developers) · [2. Can I Skip the Search?](/blog/pytorch-for-dotnet-developers-classification) · [3. What Does a Box Weigh in Eight Dimensions?](/blog/pytorch-for-dotnet-developers-embeddings) · **4. The Only Sequence My Packer Found** · [4.5. Can You Beat My Neural Network at Crate Drop?](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. Was the Model Worth Building?](/blog/pytorch-for-dotnet-developers-deployment)
+The [model I trained last time](/blog/pytorch-for-dotnet-developers-embeddings) starts with the puzzle cube. So far so good. Then it puts the train set in beside it, finds a space for the dominoes and gets stuck on the dice tower. I haven't even got to the jigsaw yet.
+
+Here's what I'd like it to spot. The top of the cube makes a perfectly good shelf for part of the jigsaw. Whether that's any use to me depends on what I put alongside it.
+
+I'm going to add a **hidden layer** so the network can learn which toys work well together. I'll leave the C# alone. If this works, the only thing that'll change on the packing bench is the order I hand over the toys.
+
+[1. Five toys and a passing unit test](/blog/pytorch-for-dotnet-developers) · [2. Twelve orders, one prediction](/blog/pytorch-for-dotnet-developers-classification) · [3. Toy embeddings](/blog/pytorch-for-dotnet-developers-embeddings) · **4. Learning the packing order** · [4.5. Play Crate Drop in 3D](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. Fine-tuning for upright boxes](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. The .NET benchmark](/blog/pytorch-for-dotnet-developers-deployment)
 
 [TOC]
 
@@ -90,7 +96,7 @@ I sort the five IDs on both sides of the Python/C# boundary. Two scans of the sa
 
 I could add the five vectors instead. That would also ignore scan order, but I'd still need a convention for turning a predicted permutation back into the right five toys. For a varying number of products I'd reconsider the whole output. Six toys already means 720 columns.
 
-## Run the experiment
+## Can I get the jigsaw in on the first attempt?
 
 [Download the packing lab (ZIP)](https://github.com/scottgal/mostlylucidweb/releases/download/pytorch-packing-v2/pytorch-packing-lab.zip). Activate the [Python environment from Part 2](/blog/pytorch-for-dotnet-developers-classification). Try this in the extracted directory.
 
@@ -286,7 +292,7 @@ The score went **down** between the first and second models while the rank impro
 
 That's a useful distinction when you're using a model to rerank search results. “Which would you try first?” and “Is this good enough to use without checking?” are very different questions.
 
-## Does it fit?
+## Where does the other end of the jigsaw sit?
 
 ```boba
 model "Where does the dice tower go?"
@@ -449,7 +455,7 @@ DDDTTT    DDDTTT    DDDTTT    ...TTT
 
 Eleven dots. We knew there'd be eleven empty cells before we started. Finding somewhere useful to leave them was the difficult bit.
 
-## With knobs on
+## With knobs on. What if I take the toys out of their boxes?
 
 My train set is a rectangular box. Which is all very well until somebody takes the train out of it.
 
@@ -493,6 +499,6 @@ There's a snag with my 120 outputs. Seven toys would give me 5,040 possible orde
 
 So I've fixed the order and changed the question. Give me a possible landing and I'll ask a little network for a single score. I can call the same function for every legal landing, however many there are. The other crate shows you what happens when I let it pick the highest score each time.
 
-I made a game of it. [Can You Beat My Neural Network at Crate Drop?](/blog/pytorch-for-dotnet-developers-playing-tetris)
+Fancy a game? [Play Crate Drop against my neural network](/blog/pytorch-for-dotnet-developers-playing-tetris)
 
-Or carry on to [This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning).
+Or carry on to [I Taught My Model to Pack Boxes Upright. What Did It Forget?](/blog/pytorch-for-dotnet-developers-fine-tuning).

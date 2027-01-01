@@ -18,7 +18,7 @@ I'm going to give it their IDs and the results of a few thousand packing attempt
 
 > An **embedding** is a list of numbers representing something. The `float[]` I get from a text embedding model for [semantic search on this blog](/blog/semantic-search-with-onnx-and-qdrant) is one. Today I'll train my own little table of them.
 
-[1. Which Box Goes In First?](/blog/pytorch-for-dotnet-developers) · [2. Can I Skip the Search?](/blog/pytorch-for-dotnet-developers-classification) · **3. What Does a Box Weigh in Eight Dimensions?** · [4. The Only Sequence My Packer Found](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Can You Beat My Neural Network at Crate Drop?](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. This Way Up](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. Was the Model Worth Building?](/blog/pytorch-for-dotnet-developers-deployment)
+[1. Five toys and a passing unit test](/blog/pytorch-for-dotnet-developers) · [2. Twelve orders, one prediction](/blog/pytorch-for-dotnet-developers-classification) · **3. Toy embeddings** · [4. Learning the packing order](/blog/pytorch-for-dotnet-developers-custom-networks) · [4.5. Play Crate Drop in 3D](/blog/pytorch-for-dotnet-developers-playing-tetris) · [5. Fine-tuning for upright boxes](/blog/pytorch-for-dotnet-developers-fine-tuning) · [6. The .NET benchmark](/blog/pytorch-for-dotnet-developers-deployment)
 
 [TOC]
 
@@ -359,4 +359,4 @@ What can my current scoring function do with the cube? For any given plan, it mu
 
 I'd quite like the answer to depend on what else I'm trying to squeeze in.
 
-Next up is [The Only Sequence My Packer Found](/blog/pytorch-for-dotnet-developers-custom-networks).
+Next up is [Five Toys, One Box. Can a Neural Network Pick the Right Packing Order?](/blog/pytorch-for-dotnet-developers-custom-networks).
