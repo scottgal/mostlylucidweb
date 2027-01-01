@@ -1453,6 +1453,7 @@ const BobaDefinition=(()=>{
    const size=(n,max)=>Number.isInteger(n)&&n>=1&&n<=max;
    const numeric=(e,k)=>valid(Number.isFinite(e.properties[k]),'Missing number '+e.id+'.'+k);
    if(kind==='printer'){
+    valid(o.tumble===undefined||typeof o.tumble==='boolean','Use true or false for tumble.');
     valid(size(o.width,24)&&size(o.depth,24)&&size(o.plan+1,12)&&o.plan>=0&&Number.isInteger(o.plan),'Specify plate width, depth and plan (0-11).');
     valid(rows.length>=1&&rows.length<=32&&(o.start===undefined||o.start===0||size(o.start,rows.length)),'Check the print queue and starting count.');
     for(const e of rows){
@@ -1758,21 +1759,30 @@ const BobaDefinition=(()=>{
   return {toys,floor,H,W,D,drop,after,moves,suggest};
  }
  // The same four orderings, three turning preferences and exact occupancy check as Geometry.cs.
- function printer(rows,{width:W,depth:D}){
+ function printer(rows,{width:W,depth:D,tumble=false}){
+  // Signed axes describe the source coordinate for each destination axis.
+  const spin=([x,y,z],axis)=>axis==='X'?[x,-z,y]:axis==='Y'?[z,y,-x]:[-y,x,z];
+  const bases=[[1,2,3],[1,-3,2],[1,-2,-3],[1,3,-2],[3,2,-1],[-3,2,1]];
+  const axes=[];
+  for(let base of bases.slice(0,tumble?6:1)){
+   for(let r=0;r<4;r++){axes.push(base);base=spin(base,'Z')}
+  }
+  function rotate(r,axis){
+   const next=spin(axes[r],axis);
+   return axes.findIndex(a=>a.every((v,i)=>v===next[i]));
+  }
   const parts=rows.map(({name,properties},id)=>{
    const slices=properties.layers.split('|').map(s=>s.split('/'));
-   let w=slices[0][0].length,d=slices[0].length,cells=[];
+   const w=slices[0][0].length,d=slices[0].length,cells=[],size=[w,d,slices.length];
    slices.forEach((slice,z)=>slice.forEach((row,y)=>[...row].forEach((c,x)=>{if(c==='#')cells.push([x,y,z])})));
    const keys=[cells.length,w*d,cells.filter(p=>p[2]===0).length,Math.max(w,d)];
-   const turns=[];
-   for(let r=0;r<4;r++){
-    turns.push({w,d,cells});
-    cells=cells.map(([x,y,z])=>[d-1-y,x,z]);
-    [w,d]=[d,w];
-   }
+   const turns=axes.map(a=>{
+    const [w,d,h]=a.map(v=>size[Math.abs(v)-1]);
+    return {w,d,h,cells:cells.map(pt=>a.map(v=>v>0?pt[v-1]:size[-v-1]-1-pt[-v-1]))};
+   });
    return {name,id,keys,turns,height:slices.length};
   });
-  const H=Math.max(...parts.map(p=>p.height));
+  const H=Math.max(...parts.flatMap(p=>p.turns.map(t=>t.h)));
   function check(board,{id,x,y,r}){
    const shape=parts[id].turns[r];
    if(x<0||y<0||x+shape.w>W||y+shape.d>D)return -2;
@@ -1782,12 +1792,12 @@ const BobaDefinition=(()=>{
   function place(board,{id,x,y,r}){
    for(const [a,b,z] of parts[id].turns[r].cells)board[(b+y)*W+x+a]|=1<<z;
   }
-  function pack(plan){
-   const key=Math.floor(plan/3),board=new Uint8Array(W*D),path=[];
+  function pack(plan,free=tumble){
+   const key=Math.floor(plan/3),board=new Uint32Array(W*D),path=[];
    for(const {id} of [...parts].sort((a,b)=>b.keys[key]-a.keys[key]||a.id-b.id)){
     let found=false;
-    search:for(let y=0;y<D;y++)for(let x=0;x<W;x++)for(let t=0;t<4;t++){
-     const m={id,x,y,r:(t+plan%3)%4};
+    search:for(let y=0;y<D;y++)for(let x=0;x<W;x++)for(let face=0;face<(free&&tumble?6:1);face++)for(let t=0;t<4;t++){
+     const m={id,x,y,r:4*face+(t+plan%3)%4};
      if(check(board,m)!==-1)continue;
      place(board,m);path.push(m);found=true;break search;
     }
@@ -1795,7 +1805,7 @@ const BobaDefinition=(()=>{
    }
    return path;
   }
-  return {W,D,H,parts,pack,check,place};
+  return {W,D,H,parts,pack,check,place,rotate};
  }
  return {parse,serialize,state,project,embedding,trace,pack,winningSequences,loadingBay,printer}
 })();
@@ -2050,7 +2060,7 @@ function showBobaPlot(root, model, plot, focus){
  }
  if(plot.kind==='printer'){
   const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
-  const {W,D,H,parts,pack,check,place}=BobaDefinition.printer(rows,opts);
+  const {W,D,H,parts,pack,check,place,rotate}=BobaDefinition.printer(rows,opts);
   const colors=['#3ad5c4','#ffad55','#a990ff','#67b9ff','#ff738a','#c0db62','#fc92d2','#5ce2ef','#f8d45c','#a9a8ff','#32bf91','#ff8762','#7ac9ff','#df85f2','#a2e17c','#efbb91'];
   const box=add(stage,'div',null,'pp');
   box.tabIndex=0;
@@ -2069,9 +2079,10 @@ function showBobaPlot(root, model, plot, focus){
   status.setAttribute('aria-live','polite');
   const actions=bar(),moves=bar(),legend=bar('ppLegend');
   const help=add(box,'div',null,'ppHelp');
-  const machine=pack(opts.plan);
+  const machine=pack(opts.plan,false);
+  let free=false,preview=false;
   let plan=opts.plan,path=machine.slice(0,opts.start),active=null,layer=-1,angle=-1.02,tilt=.65,manual=opts.start!==undefined;
-  const board=new Uint8Array(W*D);
+  const board=new Uint32Array(W*D);
   const range=z=>(25*z+1)+'–'+(25*z+25);
   const layers=[button(views,'3D',()=>{layer=-1;paint()})];
   for(let i=0;i<H;i++)layers.push(button(views,range(i),()=>{layer=i;paint()}));
@@ -2080,9 +2091,11 @@ function showBobaPlot(root, model, plot, focus){
   pick.setAttribute('aria-label','Packing strategy');
   for(let n=0;n<12;n++)pick.add(new Option(['Volume','Outline','Base','Length'][Math.floor(n/3)]+' · '+n%3*90+'°'+(n===opts.plan?' ★':''),n));
   pick.add(new Option('Manual','manual'));pick.options[12].disabled=true;
-  const show=n=>{plan=n;path=pack(n);manual=false;active=null;paint()};
+  const mode=opts.tumble?button(actions,'',()=>{free=!free;show(plan)}):null;
+  const previewButton=opts.tumble?button(actions,'',()=>{preview=!preview;show(plan)}):null;
+  const show=n=>{plan=n;path=pack(n,free);if(preview)path=path.slice(0,2);manual=false;active=null;paint()};
   pick.onchange=()=>show(Number(pick.value));
-  button(actions,'Replay ★',()=>show(opts.plan));
+  button(actions,'Replay ★',()=>{free=false;preview=false;show(opts.plan)});
   button(actions,'Clear plate',()=>{manual=true;path=[];active=null;paint()});
   const undo=button(actions,'Undo',()=>{active=path.pop();manual=true;paint()});
   const cancel=button(actions,'Set aside',()=>{active=null;paint()});
@@ -2099,15 +2112,15 @@ function showBobaPlot(root, model, plot, focus){
   });
   function aim(dx,dy,turn){
    if(!active)return;
-   const r=(active.r+turn)%4,s=parts[active.id].turns[r];
+   const r=turn?rotate(active.r,turn):active.r,s=parts[active.id].turns[r];
    if(s.w>W||s.d>D)return;
    active={...active,r,x:clamp(active.x+dx,0,W-s.w),y:clamp(active.y+dy,0,D-s.d)};
    paint();
   }
-  const keys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyR','Space'];
-  const buttons=['←','→','↑','↓','Rotate','Place'].map((label,i)=>button(moves,label,()=>{
+  const keys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyR','Space','KeyX','KeyY'];
+  const buttons=['←','→','↑','↓','Rotate','Place',...(opts.tumble?['Tip X','Tip Y']:[])].map((label,i)=>button(moves,label,()=>{
    if(i===5){if(active&&check(board,active)===-1){path.push(active);active=null;paint()}}
-   else aim(...[[-1,0,0],[1,0,0],[0,1,0],[0,-1,0],[0,0,1]][i]);
+   else aim(...[[-1,0,0],[1,0,0],[0,1,0],[0,-1,0],[0,0,'Z'],null,[0,0,'X'],[0,0,'Y']][i]);
   }));
   buttons[5].className='primary';
   box.addEventListener('click',e=>{if(e.target.tagName!=='SELECT')box.focus({preventScroll:true})});
@@ -2171,10 +2184,14 @@ function showBobaPlot(root, model, plot, focus){
    chips.forEach((b,i)=>{b.textContent=(occupied(i)?'✓ ':'')+parts[i].name;b.setAttribute('aria-pressed',String(active?.id===i))});
    undo.disabled=!path.length;cancel.disabled=!active;
    buttons.forEach((b,i)=>b.disabled=!active||(i===5&&conflict!==-1));
-   status.textContent=active?parts[active.id].name+' · X '+(active.x+1)+' Y '+(active.y+1)+' · '+active.r*90+'° · '+
+   if(previewButton)previewButton.textContent=preview?'Finish layout':'First two parts';
+   if(mode)mode.textContent=free?'Try upright only':'Try all 24 orientations';
+   const pose=active&&parts[active.id].turns[active.r];
+   const facing=active&&(opts.tumble?['Base','Front','Top','Back','Right','Left'][active.r>>2]+' down · '+pose.w+' × '+pose.d+' × '+pose.h+' · ':'');
+   status.textContent=active?parts[active.id].name+' · X '+(active.x+1)+' Y '+(active.y+1)+' · '+facing+(active.r%4)*90+'° · '+
     (conflict>=0?'Clash on layers '+range(conflict):'Clear on all layers'):
-    (complete?'All parts fit':(parts.length-path.length)+' waiting')+' · Model placed '+machine.length+' of '+parts.length+(manual&&path.length>machine.length?' · You win!':'');
-   help.textContent='Choose a part to move it. Arrows steer · R rotates · Space places · drag in 3D. ★ is the suggested layout.';
+    (complete?'All parts fit':(parts.length-path.length)+' waiting')+(opts.tumble?(free?' · 24 orientations':' · Upright'):'')+' · Model placed '+machine.length+' of '+parts.length+(manual&&!free&&!opts.tumble&&path.length>machine.length?' · You win!':'');
+   help.textContent='Choose a part to move it. Arrows steer · R rotates · Space places · drag in 3D. ★ is the suggested layout.'+(opts.tumble?' X and Y tip a part. Switching modes repacks the plate. Geometry only.':'');
    draw();
   }
   paint();return;

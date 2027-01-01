@@ -32,20 +32,37 @@ public class Plate
                      from y in Enumerable.Range(0,slices[z].Length)
                      from x in Enumerable.Range(0,slices[z][y].Length)
                      where slices[z][y][x]=='#' select new Cell(x,y,z)).ToArray();
-        var turns = new Pose[4];
+        var turns = new Pose[24];
         var w = slices[0][0].Length;
         var d = slices[0].Length;
-        for (var r=0; r<4; r++)
+        var h = slices.Length;
+        (int X, int Y)[] bases = { (0,0), (1,0), (2,0), (3,0), (0,1), (0,3) };
+        for (var face=0; face<bases.Length; face++)
         {
-            turns[r]=new(w,d,cells);
-            cells=cells.Select(c=>new Cell(d-1-c.Y,c.X,c.Z)).ToArray();
-            (w,d)=(d,w);
+            var (a,b,c) = (w,d,h);
+            var pose = cells;
+            for (var i=0; i<bases[face].X; i++)
+            {
+                pose = pose.Select(p=>new Cell(p.X,c-1-p.Z,p.Y)).ToArray();
+                (b,c)=(c,b);
+            }
+            for (var i=0; i<bases[face].Y; i++)
+            {
+                pose = pose.Select(p=>new Cell(p.Z,p.Y,a-1-p.X)).ToArray();
+                (a,c)=(c,a);
+            }
+            for (var r=0; r<4; r++)
+            {
+                turns[4*face+r]=new(a,b,pose);
+                pose=pose.Select(p=>new Cell(b-1-p.Y,p.X,p.Z)).ToArray();
+                (a,b)=(b,a);
+            }
         }
         return turns;
     }
 
     // Each bit is one vertical band of 25 identical print layers.
-    public List<Placement> Pack(int[] ids, int width, int plan)
+    public List<Placement> Pack(int[] ids, int width, int plan, bool tumble=false)
     {
         var occupied = new int[Depth,width];
         var path = new List<Placement>();
@@ -55,9 +72,10 @@ public class Plate
             var placed=false;
             for(var y=0;y<Depth && !placed;y++)
             for(var x=0;x<width && !placed;x++)
+            for(var face=0;face<(tumble ? 6 : 1);face++)
             for(var r=0;r<4;r++)
             {
-                var turn=(r+turnOrder)%4;
+                var turn=4*face+(r+turnOrder)%4;
                 var pose=Shapes[id][turn];
                 if(x+pose.Width>width || y+pose.Depth>Depth) continue;
                 var collision=false;

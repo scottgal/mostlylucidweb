@@ -4,6 +4,7 @@ using System.Text.Json;
 var plate=new Plate();
 if(args.FirstOrDefault()=="serve"){ Api.Run(plate); return; }
 if(args.FirstOrDefault()=="bench"){ Bench.Run(plate); return; }
+if(args.FirstOrDefault()=="rotate"){ Rotation.Run(plate); return; }
 var rng=new Random(71);
 var unique=new HashSet<string>();
 using var output=File.CreateText("jobs.jsonl");

@@ -200,4 +200,6 @@ When the application already knows which printer will handle a job, it can choos
 
 The two ONNX files are about 6 KB each. For the final experiment we'll use the original network for the 65 mm plate and the seed 71 replay model for the 60 mm one. Both will compete against a fixed list on previously unseen jobs.
 
+Before timing them, what happens if we let the packer turn parts on their sides? Try [Part 5.5, Turn It Around Again](/blog/pytorch-for-dotnet-developers-rotation).
+
 Next up is [Running a PyTorch Model in ASP.NET Core. Does It Save Time Planning 3D Prints?](/blog/pytorch-for-dotnet-developers-deployment).

@@ -298,6 +298,30 @@ describe('Printer Packer', () => {
         expect(plate.check(grid, {id:id('Clock'), x:7, y:0, r:0})).toBe(-1);
     });
 
+    it('rotates Northbridge about three axes and preserves the original search on request', () => {
+        const m = job('Northbridge · turn it around again');
+        const p = parser.printer(m.entities, m.plots[0].options);
+        expect(p.H).toBe(7);
+        for (const part of p.parts) {
+            expect(part.turns).toHaveLength(24);
+            for (const [r, pose] of part.turns.entries()) {
+                expect(pose.cells).toHaveLength(part.keys[0]);
+                for (const axis of ['X','Y','Z']) {
+                    let index = r;
+                    for (let i = 0; i < 4; i++) index = p.rotate(index, axis);
+                    expect(index).toBe(r);
+                }
+            }
+        }
+        const station = p.parts.find(part => part.name === 'Station');
+        expect(station.turns[p.rotate(0, 'X')]).toMatchObject({w:4, d:4, h:3});
+        for (let i = 0; i < 12; i++) expect(p.pack(i, false)).toEqual(plate.pack(i));
+        expect(Array.from({length:12}, (_, i) => p.pack(i).length))
+            .toEqual([16,14,16,13,16,12,15,15,15,14,16,14]);
+        expect(p.pack(3)[1]).toEqual({id:station.id, x:1, y:0, r:4});
+        expect(p.pack(3,false)[1]).toEqual({id:station.id, x:7, y:0, r:0});
+    });
+
     it('rescues Riverside by moving only the fence', () => {
         const m = job('Riverside');
         const options = m.plots[0].options;
