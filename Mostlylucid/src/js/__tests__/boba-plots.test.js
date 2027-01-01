@@ -362,6 +362,17 @@ describe('Printer Packer', () => {
         expect(p.check(board, {id:p.parts.find(t=>t.name==='Clock').id, x:7,y:8,r:0})).toBe(-1);
     });
 
+    it('needs different first choices for Northbridge and Slateford', () => {
+        const m = job('Two jobs with 141 squares');
+        const wins = m.plots.map(({options}) => {
+            const p = parser.printer(m.entities, options);
+            expect(p.parts.reduce((sum, part) => sum + part.keys[1], 0)).toBe(141);
+            expect(p.pack(options.plan)).toHaveLength(16);
+            return Array.from({length:12}, (_, i) => i).filter(i => p.pack(i).length === 16);
+        });
+        expect(wins).toEqual([[2, 3, 5], [4]]);
+    });
+
     it('fits Haymarket by moving the lamp after all twelve routines fail', () => {
         const m = job('Haymarket');
         const options = m.plots[0].options;

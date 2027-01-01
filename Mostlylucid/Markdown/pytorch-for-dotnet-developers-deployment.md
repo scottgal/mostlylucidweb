@@ -2,7 +2,7 @@
 
 **NEW SERIES - DRAFTS IN PROGRESS**
 
-*Updated 1 January 2027. Added an exploratory .NET benchmark for the linear model and counted where each strategy saved or lost attempts.*
+*Updated 1 January 2027. Compare the first three attempts and try swapping the network's suggestions for two jobs with exactly the same area.*
 
 <hidden/>
 
@@ -256,13 +256,11 @@ The other ten labels are unknown because the search stopped. Writing ten zeroes 
 
 One option is to run a complete search on a sample of jobs offline. Keep a later batch separate so you can check whether retraining improves future suggestions.
 
-## Did the model save a second print run?
+## What can we teach it next?
 
-On the standard plate both approaches solved exactly the same 709 jobs. They could put the parts in different places. Trying all twelve routines in a different order can't change which jobs have an answer.
+Suppose the first fifteen parts are already in place. Which one would you move to make room for the sixteenth?
 
-**The model saved zero print runs compared with the full search.** A better guess can change the final outcome if you have a time limit or an attempt budget. With the same twelve strategies and enough time to try them all, the order only affects how long you search.
-
-Here's a case where the limitation matters. All twelve routines failed on the Haymarket validation job. See if you can get the clock on the plate.
+That's a different prediction from the one we've trained. Try it on Haymarket. All twelve upright routines got stuck. The one below left the clock out.
 
 ```boba
 model "Haymarket · twelve failed layouts"
@@ -297,10 +295,72 @@ Pick **Clock**. Move it three squares right and seven towards the back to X 4, Y
 
 </details>
 
-All sixteen fit. Every one of the twelve zeroes in the validation labels is correct. The labels record whether each routine worked. None of them answers the more general question of whether the parts can fit.
+All sixteen fit. We've just produced a training example for a second function.
 
-A useful next experiment would be a thirteenth routine. When the first fifteen parts fit, try moving one to make room for the last. The checker can mark those repairs and generate examples for a model that predicts which part to move first.
+```csharp
+Part SuggestMove(Layout current, Part waiting);
+```
 
-The original question was how to write code that guesses. We defined the available actions and how to check them. The neural network learnt which strategies tended to work for particular combinations of parts. It could apply those patterns to a new job without an explicit rule for every combination.
+For this layout, with the clock waiting, we know the lamp is a good answer. We can ask the C# code to pick up each of the other fourteen parts in turn and check whether moving it would also work. That's [multi-label classification again](/blog/pytorch-for-dotnet-developers-classification).
 
-A better guess can find an existing solution sooner. To find the solution you just used, the program needed a new choice.
+This time the input needs to include where the parts are. Move the lamp back and the list of catalogue IDs is identical. The answer to “can I put the clock here?” has changed.
+
+## So what did we teach the first function?
+
+In [Learning to Guess](/blog/pytorch-for-dotnet-developers) we started with code that could check an answer and asked whether we could learn which answer to try.
+
+Here are two of the validation jobs from [Part 2](/blog/pytorch-for-dotnet-developers-classification). Both have sixteen parts, **141 squares** of enclosing rectangles and a 65 × 50 mm plate. I've picked this pair because you can see exactly where a rule based on area runs out of information.
+
+Start with **Northbridge**. The network picked **Volume · 180°**. Try **Outline · 90°** instead. Now switch to **Slateford** in the view menu. It opens on the network's choice for that job. Try **Volume · 180°** there.
+
+```boba
+model "Two jobs with 141 squares"
+display {"view":"Northbridge"}
+p0:Part "Station" {"layers": "####/####/####|####/####/####|####/####/####|..../####/...."}
+p1:Part "Signal" {"layers": "##../##..|.#../.#..|.#../.#..|####/####"}
+p2:Part "Footbridge" {"layers": "#...#/#...#|#...#/#...#|#####/#####|#####/#####"}
+p3:Part "Kiosk" {"layers": "###/###/###|###/###/###|###/###/###"}
+p5:Part "Platform" {"layers": "######/######"}
+p6:Part "Locomotive" {"layers": "#####/#####|#####/#####|##..#/##..#"}
+p7:Part "Coach" {"layers": "#####/#####|#####/#####|#####/#####"}
+p8:Part "Wagon" {"layers": "####/####|####/####"}
+p9:Part "Bench" {"layers": "#..#/#..#|####/####|..../####"}
+p10:Part "Clock" {"layers": "##/##|##/##|#./#.|##/##"}
+p11:Part "Lamp" {"layers": "#../#..|#../#..|#../#..|###/###"}
+p12:Part "Shelter" {"layers": "###/..#/..#|###/..#/..#|###/###/###"}
+p13:Part "Buffet" {"layers": "####/####|####/####|####/####|.##./.##."}
+p14:Part "Tree" {"layers": ".#./.#./...|###/###/###|###/###/###|.../.#./..."}
+p16:Part "Fence" {"layers": "#####|#####"}
+p17:Part "Steps" {"layers": "###/###/###|###/###/...|###/.../..."}
+p18:Part "Van" {"layers": "####/####|####/####|.###/.###"}
+p20:Part "Gantry" {"layers": "#.....#/#.....#|#.....#/#.....#|#.....#/#.....#|#######/#######"}
+p22:Part "Hut" {"layers": "###/###/###|###/###/###|.../###/..."}
+plot printer "Northbridge" {"width": 13, "depth": 10, "plan": 2, "queue": "p0 p1 p2 p3 p7 p8 p9 p10 p11 p12 p13 p14 p17 p18 p20 p22"}
+plot printer "Slateford" {"width": 13, "depth": 10, "plan": 4, "queue": "p0 p1 p2 p3 p5 p6 p9 p10 p11 p12 p13 p16 p17 p18 p20 p22"}
+```
+
+| First strategy | Northbridge | Slateford |
+|---|---:|---:|
+| Volume · 180° | **16** | 13 |
+| Outline · 90° | 13 | **16** |
+
+Try the other ten if you like. **There isn't a single starting strategy that works for both jobs.** Slateford has exactly one successful routine. It's the one the network chose.
+
+The area classifier had to give both jobs the same twelve scores. The embeddings let the network distinguish the two collections of parts. The training examples gave it a reason to prefer a different routine for each. Nobody wrote an `if` for Slateford.
+
+How often is that distinction useful? Give the application a limit on the number of attempts and count complete layouts on the 900 standard test jobs.
+
+| Attempts allowed per job | Fixed list | Neural network |
+|---|---:|---:|
+| One | 482 | **512** |
+| Two | 602 | **603** |
+| Three | 653 | 653 |
+| All twelve | 709 | 709 |
+
+The fixed list catches up almost immediately. For this printer I'd run the list. If each attempt meant running an expensive simulation, I'd want to know what those **30 extra first answers** were worth before making that decision.
+
+There's a useful division of work here. The C# code that checks a layout gave us the examples to train the network. The same code checks its suggestions in the running application. When a suggestion fails, the next attempt can give us another example.
+
+And now we can use that same checker to teach a different function. **Which part would you move?**
+
+For Haymarket, you've already supplied the first answer.
