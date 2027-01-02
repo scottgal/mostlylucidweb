@@ -111,6 +111,7 @@ try
     services.SetupOpenSearch(config);
     services.AddHealthChecks();
     services.SetupUmamiData(config);
+    services.SetupUmamiClient(config);
     services.AddScoped<IUmamiDataSortService, UmamiDataSortService>();
     services.AddSingleton<IPopularPostsService, PopularPostsService>();
     services.AddScoped<BaseControllerService>();
@@ -237,6 +238,7 @@ try
     app.UseCors("AllowMostlylucid");
     app.UseAuthentication();
     app.UseAuthorization();
+    app.UseMiddleware<MarkdownAnalytics>();
     app.UseOutputCache();
     app.Use(BlogCaching.ValidatePages);
     app.UseResponseCaching();

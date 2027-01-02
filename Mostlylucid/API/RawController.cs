@@ -1,4 +1,4 @@
-﻿using System.Text;
+﻿using Mostlylucid.Middleware;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
@@ -42,33 +42,17 @@ public class RawController(
 
         var lang = string.IsNullOrWhiteSpace(language) ? MarkdownBaseService.EnglishLanguage : language.ToLowerInvariant();
 
-        string path = lang == MarkdownBaseService.EnglishLanguage
-            ? Path.Combine(markdownConfig.MarkdownPath, slug + ".md")
-            : Path.Combine(markdownConfig.MarkdownTranslatedPath, $"{slug}.{lang}.md");
+        if (!lang.All(char.IsAsciiLetter) || lang.Length is < 2 or > 8)
+            return BadRequest("Invalid language");
 
-        if (!System.IO.File.Exists(path))
-        {
-            // Fallback to English if translation not found
-            if (lang != MarkdownBaseService.EnglishLanguage)
-            {
-                var fallback = Path.Combine(markdownConfig.MarkdownPath, slug + ".md");
-                if (System.IO.File.Exists(fallback))
-                {
-                    path = fallback;
-                    lang = MarkdownBaseService.EnglishLanguage;
-                }
-            }
-        }
+        var source = ArticleMarkdown.Open(markdownConfig, slug, lang);
+        if (source == null && lang != MarkdownBaseService.EnglishLanguage)
+            source = ArticleMarkdown.Open(markdownConfig, slug, MarkdownBaseService.EnglishLanguage);
+        if (source == null) return NotFound();
 
-        if (!System.IO.File.Exists(path)) return NotFound();
-
-        // Stream the file as text/markdown; charset=utf-8
-        var fileStream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        var contentType = "text/markdown; charset=utf-8";
-        var downloadName = Path.GetFileName(path);
-
-        // Provide a strong ETag/Last-Modified via physical file metadata
-        Response.Headers["Content-Disposition"] = $"inline; filename=\"{downloadName}\"";
-        return File(fileStream, contentType);
+        var filename = Path.GetFileName(((FileStream)source.FileStream).Name);
+        Response.Headers.ContentDisposition = $"inline; filename=\"{filename}\"";
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return source;
     }
 }

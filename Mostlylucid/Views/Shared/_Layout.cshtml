@@ -198,7 +198,16 @@ bg-white    dark:border-gray-600 dark:bg-gray-800 bg-gray-800
     <script>
         window.pageViewsOnly = function (type, payload) {
             if (type !== 'event' || payload.name || payload.data) return false;
-            return { website: payload.website, hostname: location.hostname, url: location.pathname };
+            const view = { website: payload.website, hostname: location.hostname, url: location.pathname };
+            // Umami uses relative paths for same-site navigation. Only report external origins.
+            if (payload.referrer) {
+                try {
+                    const source = new URL(payload.referrer);
+                    if (['https:', 'http:'].includes(source.protocol) && source.hostname !== location.hostname)
+                        view.referrer = source.origin;
+                } catch { /* Relative or invalid referrer. */ }
+            }
+            return view;
         };
     </script>
     <script defer src="@(ViewBag.UmamiPath + "/" + ViewBag.UmamiScript)" data-website-id="@ViewBag.UmamiWebsiteId"

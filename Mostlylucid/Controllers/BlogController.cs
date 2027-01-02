@@ -98,6 +98,21 @@ public class BlogController(
             return RedirectPermanent(canonicalUrl);
         }
 
+        if (ArticleMarkdown.Preferred(Request))
+        {
+            // Resolve the same article and language as HTML before reading any source.
+            var article = await BlogViewService.GetPost(slug, language);
+            if (article == null) return NotFound();
+
+            Response.Headers.ContentLanguage = article.Language;
+            Response.Headers.XContentTypeOptions = "nosniff";
+            var source = ArticleMarkdown.Open(markdownConfig, slug, article.Language);
+            if (source != null) return source;
+            // Database-only posts may have no local file.
+            if (string.IsNullOrWhiteSpace(article.Markdown)) return NotFound();
+            return Content(article.Markdown, ArticleMarkdown.ContentType);
+        }
+
         var userInfo = await GetUserInfo();
         var post = await GetPostWithDetailsAsync(slug, language, userInfo);
         if (post == null) return NotFound();

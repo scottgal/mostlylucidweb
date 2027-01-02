@@ -40,6 +40,8 @@ public static class BlogCaching
             .With(ctx => CanShare(ctx.HttpContext));
 
         options.AddPolicy(Post, b => Pages(b)
+            // Bound cache cardinality even when clients send different Accept lists.
+            .VaryByValue(ctx => new("representation", ArticleMarkdown.Preferred(ctx.Request) ? "md" : "html"))
             .SetVaryByQuery("language")
             .Expire(TimeSpan.FromMinutes(30)));
         // Keep a short backstop for scheduled publishing, which need not change a file.
@@ -86,6 +88,7 @@ public static class BlogCaching
                 headers.ETag = $"W/\"{Guid.NewGuid():N}\"";
             }
             headers.Append("Vary", "HX-Request");
+            if (policy == Post) headers.Append("Vary", "Accept");
             if (policy == Home) headers.Append("Vary", "HX-Target, pagerequest, homerequest");
         }
         return next(context);

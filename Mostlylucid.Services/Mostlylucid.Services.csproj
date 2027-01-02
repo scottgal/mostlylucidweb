@@ -25,10 +25,10 @@
       <PackageReference Include="FluentEmail.Smtp" Version="3.0.2" />
       <PackageReference Include="Markdig" Version="1.5.0" />
       <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.13" />
-      <PackageReference Include="Polly" Version="8.8.0" />
+      <PackageReference Include="Polly" Version="8.9.1" />
       <PackageReference Include="Polly.Contrib.WaitAndRetry" Version="1.1.1" />
       <PackageReference Include="Polly.Extensions.Http" Version="3.0.0" />
-      <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
+      <PackageReference Include="SixLabors.ImageSharp" Version="3.2.1" />
       <!-- <PackageReference Include="Umami.Net" Version="1.0.0-preview5" /> -->
     </ItemGroup>
 
