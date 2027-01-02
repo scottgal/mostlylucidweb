@@ -4,8 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Mostlylucid.DbContext.EntityFramework;
 using Mostlylucid.Shared.Entities;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Metadata;
+using SkiaSharp;
 
 namespace Mostlylucid.Services.Images;
 
@@ -225,42 +224,30 @@ public partial class ExternalImageDownloadService
                 counter++;
             }
 
-            // Validate image before saving. SVG can't be loaded by ImageSharp - we
-            // already validated it via IsSvgContent so accept it without dimensions.
+            // SVG was validated separately. Check raster dimensions before allocating pixels.
             int? width = null;
             int? height = null;
             if (!isSvg)
             {
                 try
                 {
-                    using var memoryStream = new MemoryStream(imageBytes);
-                    var format = Image.DetectFormat(memoryStream);
-                    if (format == null)
+                    using var stream = new MemoryStream(imageBytes, writable: false);
+                    using var codec = SKCodec.Create(stream);
+                    if (codec == null || codec.Info.Width <= 0 || codec.Info.Height <= 0 ||
+                        (long)codec.Info.Width * codec.Info.Height > 24_000_000)
                     {
-                        _logger.LogWarning("Could not detect image format for {Url} - skipping", url);
+                        _logger.LogWarning("Unsupported or oversized image for {Url}", url);
                         return null;
                     }
 
-                    memoryStream.Position = 0;
-                    using var image = Image.Load(memoryStream);
-                    width = image.Width;
-                    height = image.Height;
-
-                    if (width <= 0 || height <= 0)
+                    using var bitmap = SKBitmap.Decode(codec);
+                    if (bitmap == null)
                     {
-                        _logger.LogWarning("Image has invalid dimensions for {Url}: {Width}x{Height} - skipping", url, width, height);
+                        _logger.LogWarning("Invalid image data for {Url}", url);
                         return null;
                     }
-                }
-                catch (UnknownImageFormatException ex)
-                {
-                    _logger.LogWarning("Unknown image format for {Url}: {Message} - skipping", url, ex.Message);
-                    return null;
-                }
-                catch (InvalidImageContentException ex)
-                {
-                    _logger.LogWarning("Invalid/corrupt image content for {Url}: {Message} - skipping", url, ex.Message);
-                    return null;
+                    width = bitmap.Width;
+                    height = bitmap.Height;
                 }
                 catch (Exception ex)
                 {

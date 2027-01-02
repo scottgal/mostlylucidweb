@@ -136,7 +136,7 @@ try
     services.AddScoped<IAnnouncementService, AnnouncementService>();
     services.AddSingleton<ISiteContentService, SiteContentService>();
 
-    services.AddImageSharp().Configure<PhysicalFileSystemCacheOptions>(options => options.CacheFolder = "cache");
+    services.AddSingleton<ImageVariantCache>();
     services.SetupEmail(config);
     services.SetupRSS();
     services.SetupBlog(config, builder.Environment);
@@ -242,7 +242,7 @@ try
     app.UseOutputCache();
     app.Use(BlogCaching.ValidatePages);
     app.UseResponseCaching();
-    app.UseImageSharp();
+    app.UseMiddleware<ImageVariants>();
 
 
 

@@ -10,8 +10,6 @@ global using Mostlylucid.OpenSearch;
 global using Mostlylucid.RSS;
 global using Serilog;
 global using SerilogTracing;
-global using SixLabors.ImageSharp.Web.Caching;
-global using SixLabors.ImageSharp.Web.DependencyInjection;
 global using Umami.Net;
 global using Umami.Net.UmamiData;
 global using WebEssentials.AspNetCore.Pwa;

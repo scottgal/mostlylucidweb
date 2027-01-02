@@ -13,10 +13,7 @@ using Mostlylucid.DocSummarizer.Models;
 using Polly;
 using Polly.CircuitBreaker;
 using Polly.Retry;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.Formats.Png;
-using SixLabors.ImageSharp.Processing;
+using SkiaSharp;
 
 namespace Mostlylucid.DocSummarizer.Services;
 
@@ -763,7 +760,7 @@ public class WebFetcher
         // Image content
         if (IsImageContent(extension))
         {
-            var (processedBytes, newExtension) = await ProcessImageAsync(content, extension);
+            var (processedBytes, newExtension) = ProcessImage(content, extension);
             var tempFile = CreateTempFile(newExtension);
             await File.WriteAllBytesAsync(tempFile, processedBytes);
             return new WebFetchResult(tempFile, contentType, sourceUri.ToString(), newExtension, isHtmlContent: false);
@@ -831,69 +828,34 @@ public class WebFetcher
     /// <summary>
     /// Process image with security validation and resizing
     /// </summary>
-    private async Task<(byte[] bytes, string extension)> ProcessImageAsync(byte[] imageBytes, string extension)
+    private static (byte[] bytes, string extension) ProcessImage(byte[] imageBytes, string extension)
     {
         try
         {
-            using var inputStream = new MemoryStream(imageBytes);
-            using var image = await Image.LoadAsync(inputStream);
+            using var input = new MemoryStream(imageBytes, writable: false);
+            using var codec = SKCodec.Create(input);
+            if (codec == null) return (imageBytes, extension);
 
-            // Validate pixel area (memory exhaustion protection)
-            var pixelArea = (long)image.Width * image.Height;
-            if (pixelArea > MaxImagePixelArea)
-            {
-                throw new SecurityException($"Image too large: {image.Width}x{image.Height} ({pixelArea} pixels, max {MaxImagePixelArea})");
-            }
+            // Read the header first. Reject oversized rasters before decoding their pixels.
+            var width = codec.Info.Width;
+            var height = codec.Info.Height;
+            if ((long)width * height > MaxImagePixelArea)
+                throw new SecurityException($"Image too large: {width}x{height} (max {MaxImagePixelArea} pixels)");
 
-            var originalWidth = image.Width;
-            var originalHeight = image.Height;
-            var originalSize = imageBytes.Length;
-
-            // Check if resizing is needed
-            var needsResize = originalWidth > MaxImageDimension || originalHeight > MaxImageDimension;
-            var needsCompression = originalSize > MaxImageFileSize;
-
-            if (!needsResize && !needsCompression)
-            {
+            var longest = Math.Max(width, height);
+            if (longest <= MaxImageDimension && imageBytes.Length <= MaxImageFileSize)
                 return (imageBytes, extension);
-            }
 
-            // Calculate new dimensions maintaining aspect ratio
-            var scale = 1.0;
-            if (needsResize)
-            {
-                var widthScale = (double)MaxImageDimension / originalWidth;
-                var heightScale = (double)MaxImageDimension / originalHeight;
-                scale = Math.Min(Math.Min(widthScale, heightScale), 1.0);
-            }
-
-            var newWidth = (int)(originalWidth * scale);
-            var newHeight = (int)(originalHeight * scale);
-
-            if (newWidth != originalWidth || newHeight != originalHeight)
-            {
-                image.Mutate(x => x.Resize(newWidth, newHeight));
-            }
-
-            // Save with compression
-            using var outputStream = new MemoryStream();
-
-            if (extension == ".png" && originalSize < MaxImageFileSize / 2)
-            {
-                await image.SaveAsPngAsync(outputStream, new PngEncoder
-                {
-                    CompressionLevel = PngCompressionLevel.BestCompression
-                });
-                return (outputStream.ToArray(), ".png");
-            }
-            else
-            {
-                await image.SaveAsJpegAsync(outputStream, new JpegEncoder
-                {
-                    Quality = JpegQuality
-                });
-                return (outputStream.ToArray(), ".jpg");
-            }
+            using var image = SKBitmap.Decode(codec);
+            if (image == null) return (imageBytes, extension);
+            var scale = (double)MaxImageDimension / longest;
+            using var resized = longest > MaxImageDimension
+                ? image.Resize(new SKImageInfo(Math.Max(1, (int)(width * scale)), Math.Max(1, (int)(height * scale))),
+                    new SKSamplingOptions(SKFilterMode.Linear))
+                : null;
+            var png = extension == ".png" && imageBytes.Length < MaxImageFileSize / 2;
+            using var encoded = (resized ?? image).Encode(png ? SKEncodedImageFormat.Png : SKEncodedImageFormat.Jpeg, JpegQuality);
+            return encoded == null ? (imageBytes, extension) : (encoded.ToArray(), png ? ".png" : ".jpg");
         }
         catch (SecurityException)
         {

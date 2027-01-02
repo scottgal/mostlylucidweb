@@ -107,7 +107,7 @@ public class ImgExtension : IMarkdownExtension
     }
 
     /// <summary>
-    /// Applies default ImageSharp options only if:
+    /// Applies default image conversion options only if:
     /// - AutoProcess is enabled in config, OR
     /// - The URL already has processing params (opt-in)
     /// </summary>
