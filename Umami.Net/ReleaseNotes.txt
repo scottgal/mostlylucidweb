@@ -1,3 +1,8 @@
+1.2.0 - 2 January 2027
+Adds .NET 11 alongside .NET 8, 9 and 10. Updates Microsoft.Extensions, IdentityModel, Polly and NodaTime.
+Adds non-blocking server events without visitor request metadata. Checks collector acknowledgements, including filtered HTTP 200 responses, and keeps the queue alive after HTTP timeouts.
+Rejects missing core stats, active visitor counts and malformed metrics or series with BadGateway. Preserves legacy formats and tolerates additional fields. Tests run against Umami 3.4.0 and 3.5.1.
+
 1.1.0 — 20 October 2026
 Reviewed against Umami 3.4.0. Adds current JSON tracking response decoding, explicit per-visitor cache tokens, Web Vitals/performance collection, tagging and historical timestamps, API-key/Cloud authentication, modern analytics queries and annotation CRUD.
 Fixes bounded reauthentication, POST token verification, response disposal, event-data/identity preservation, visitor user-agent/IP/query capture, v3 metrics mapping and camelCase UTM filters. Preserves the legacy public entry points and normalizes old/new stats responses.

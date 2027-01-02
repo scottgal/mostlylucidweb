@@ -137,7 +137,7 @@ public class UmamiClient(
         return await Send(payload);
     }
 
-    private async Task<UmamiDataResponse?> DecodeResponse(HttpResponseMessage responseMessage)
+    internal async Task<UmamiDataResponse?> DecodeResponse(HttpResponseMessage responseMessage)
     {
         var responseString = await responseMessage.Content.ReadAsStringAsync();
 

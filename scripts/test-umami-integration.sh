@@ -2,6 +2,11 @@
 # Disposable, loopback-only Umami/PostgreSQL integration stack. No production configuration is read.
 set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+version="${UMAMI_TEST_VERSION:-3.5.1}"
+case "$version" in
+    3.4.0|3.5.1) ;;
+    *) echo "Unsupported test version: $version" >&2; exit 2 ;;
+esac
 stack="umami-sdk-test-$$"
 server="$stack-server"
 database="$stack-db"
@@ -28,7 +33,7 @@ if [ "$ready" != true ]; then echo 'Disposable PostgreSQL did not become ready.'
 docker run -d --name "$server" --network "$stack" -p 127.0.0.1:18086:3000 \
     -e "DATABASE_URL=postgresql://umami:local-umami-only@$database:5432/umami" \
     -e APP_SECRET=local-disposable-umami-sdk-test-secret \
-    ghcr.io/umami-software/umami:3.4.0 >/dev/null
+    "ghcr.io/umami-software/umami:$version" >/dev/null
 ready=false
 for attempt in $(seq 1 90); do
     if curl -fsS http://127.0.0.1:18086/ >/dev/null 2>&1; then ready=true; break; fi
@@ -37,8 +42,8 @@ for attempt in $(seq 1 90); do
 done
 if [ "$ready" != true ]; then echo 'Disposable Umami did not become ready.' >&2; exit 1; fi
 
-echo "Testing disposable Umami 3.4.0 with PostgreSQL 16."
+echo "Testing disposable Umami $version with PostgreSQL 16."
 UMAMI_TEST_URL=http://127.0.0.1:18086/ dotnet test "$repo_root/Umami.Net.Test/Umami.Net.Test.csproj" \
     --filter FullyQualifiedName~Umami34IntegrationTests \
     --results-directory "$repo_root/Umami.Net.Test/TestResults/integration" \
-    --logger 'trx;LogFilePrefix=umami-integration' "$@"
+    --logger "trx;LogFilePrefix=umami-$version-integration" "$@"

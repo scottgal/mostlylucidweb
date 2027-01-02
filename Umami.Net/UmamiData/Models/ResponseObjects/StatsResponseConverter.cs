@@ -11,7 +11,12 @@ public sealed class StatsResponseConverter : JsonConverter<StatsResponseModels>
         var root = document.RootElement;
         (int Value, int Previous) ReadMetric(string name)
         {
-            if (!root.TryGetProperty(name, out var metric)) return (0, 0);
+            if (!root.TryGetProperty(name, out var metric))
+            {
+                // Legacy responses can omit secondary counters but always identify these two.
+                if (name is "pageviews" or "visitors") throw new JsonException($"Missing {name}.");
+                return (0, 0);
+            }
             if (metric.ValueKind == JsonValueKind.Object)
                 return (metric.GetProperty("value").GetInt32(), metric.TryGetProperty("prev", out var prev) ? prev.GetInt32() : 0);
             return (metric.GetInt32(), root.TryGetProperty("comparison", out var comparison) && comparison.TryGetProperty(name, out var previous)

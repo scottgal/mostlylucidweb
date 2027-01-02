@@ -6,6 +6,8 @@ public class UmamiPayload
 {
     [JsonIgnore] public bool UseDefaultUserAgent { get; set; }
 
+    // Server events must not inherit a visitor even if a worker starts under a request scope.
+    internal bool ServerEvent { get; set; }
     [JsonIgnore] public bool PayloadPopulated { get; set; }
 
     public string Website { get; set; } = null!;

@@ -43,6 +43,39 @@ public class BackgroundDeliveryTests
     }
 
     [Fact]
+    public async Task ServerEventsIgnoreAmbientRequestAndSurviveATimeout()
+    {
+        var received = new List<string>();
+        using var services = Services(async (request, token) =>
+        {
+            received.Add(await request.Content!.ReadAsStringAsync(token));
+            if (received.Count == 1) throw new TaskCanceledException("HTTP timeout");
+            return new(HttpStatusCode.OK) { Content = new StringContent("""{"beep":"boop"}""") };
+        });
+        var sender = services.GetRequiredService<UmamiBackgroundSender>();
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = IPAddress.Parse("192.0.2.5");
+        context.Request.Headers.Referer = "https://private.example/secret";
+        context.Request.Headers.UserAgent = "PrivateAgent";
+        var accessor = services.GetRequiredService<IHttpContextAccessor>();
+        accessor.HttpContext = context;
+        try
+        {
+            Assert.True(sender.TryTrackServerEvent("first", "example.test", "/blog/a"));
+            Assert.True(sender.TryTrackServerEvent("second", "example.test", "/blog/b"));
+            await sender.StartAsync(CancellationToken.None);
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            await sender.StopAsync(deadline.Token);
+            Assert.Equal(2, received.Count);
+            Assert.DoesNotContain("private.example", received[1]);
+            Assert.DoesNotContain("192.0.2.5", received[1]);
+            Assert.DoesNotContain("PrivateAgent", received[1]);
+            Assert.False(sender.TryTrackServerEvent("third", "example.test", "/blog/c"));
+        }
+        finally { accessor.HttpContext = null; }
+    }
+
+    [Fact]
     public async Task ShutdownDeadlineCancelsAnInFlightSend()
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

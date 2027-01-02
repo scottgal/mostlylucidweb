@@ -30,24 +30,26 @@ jobs:
             8.x
             9.x
             10.x
+            11.x
+
+      - name: Select .NET 11 for the SDK package
+        run: |
+          echo '{"sdk":{"version":"11.0.100","rollForward":"latestFeature","allowPrerelease":false}}' > global.json
 
       - name: Restore dependencies
         run: dotnet restore ./Umami.Net/Umami.Net.csproj
 
-      - name: Build project (net8.0)
-        run: dotnet build --configuration Release ./Umami.Net/Umami.Net.csproj --framework net8.0 --no-restore
-
-      - name: Build project (net9.0)
-        run: dotnet build --configuration Release ./Umami.Net/Umami.Net.csproj --framework net9.0 --no-restore
-
-      - name: Build project (net10.0)
-        run: dotnet build --configuration Release ./Umami.Net/Umami.Net.csproj --framework net10.0 --no-restore
+      - name: Build all SDK targets
+        run: dotnet build --configuration Release ./Umami.Net/Umami.Net.csproj --no-restore
 
       - name: Run tests
         run: dotnet test --configuration Release ./Umami.Net.Test/Umami.Net.Test.csproj
 
       - name: Verify against disposable Umami 3.4.0 and PostgreSQL
-        run: scripts/test-umami-integration.sh --configuration Release --no-restore
+        run: UMAMI_TEST_VERSION=3.4.0 scripts/test-umami-integration.sh --configuration Release --no-restore
+
+      - name: Verify against disposable Umami 3.5.1 and PostgreSQL
+        run: UMAMI_TEST_VERSION=3.5.1 scripts/test-umami-integration.sh --configuration Release --no-restore
 
       - name: Upload integration test results
         if: always()
@@ -59,6 +61,12 @@ jobs:
 
       - name: Pack project
         run: dotnet pack --configuration Release ./Umami.Net/Umami.Net.csproj --no-build --output ./nupkg
+
+      - name: Verify package targets
+        run: |
+          for version in 8 9 10 11; do
+            unzip -Z1 ./nupkg/*.nupkg | grep -Fx "lib/net$version.0/Umami.Net.dll"
+          done
 
       - name: Upload release packages
         uses: actions/upload-artifact@v4

@@ -28,7 +28,9 @@ public class PayloadService(
     
     public UmamiPayload PopulateFromPayload(UmamiPayload? payload, UmamiEventData? data)
     {
-        var newPayload = GetPayload(data: data);
+        var newPayload = payload?.ServerEvent == true
+            ? new UmamiPayload { Website = settings.WebsiteId, ServerEvent = true, Data = data }
+            : GetPayload(data: data);
 
         if (payload == null) return newPayload;
 
@@ -85,7 +87,7 @@ public class PayloadService(
         }
 
 
-        logger.LogInformation("Using UserAgent: {UserAgent}", newPayload.UserAgent);
+        logger.LogDebug("Prepared Umami payload");
 
 
         if (payload.Hostname != null)

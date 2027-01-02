@@ -146,6 +146,20 @@ public partial class Umami34IntegrationTests
     }
 
     [DisposableUmamiFact]
+    public async Task ServerEventsAreStoredSeparatelyFromPageViews()
+    {
+        await using var site = await server.CreateSiteAsync();
+        var sender = await site.StartSenderAsync();
+        Assert.True(sender.TryTrackServerEvent("markdown-read", "integration.test", "/blog/article", "https://news.example"));
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await sender.StopAsync(deadline.Token);
+        var names = await site.Data.GetMetrics(new() { StartAtDate = site.Start, EndAtDate = site.End, Type = MetricType.@event });
+        Assert.Equal("markdown-read", Assert.Single(names.Data!).x);
+        var stats = await site.Data.GetStats(site.Range());
+        Assert.Equal(0, stats.Data!.pageviews.value);
+    }
+
+    [DisposableUmamiFact]
     public async Task BackgroundDeliveryPersistsAllOperationsBeforeShutdownCompletes()
     {
         await using var site = await server.CreateSiteAsync();

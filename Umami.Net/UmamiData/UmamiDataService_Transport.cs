@@ -5,6 +5,7 @@ using System.Text.Json;
 using Umami.Net.UmamiData.Helpers;
 using Umami.Net.UmamiData.Models;
 using Umami.Net.UmamiData.Models.RequestObjects;
+using Umami.Net.UmamiData.Models.ResponseObjects;
 
 namespace Umami.Net.UmamiData;
 
@@ -37,12 +38,27 @@ public partial class UmamiDataService
             if (response.StatusCode == HttpStatusCode.NoContent || typeof(T) == typeof(bool))
                 return new(response.StatusCode, "Success", typeof(T) == typeof(bool) ? (T)(object)true : default);
             var content = await response.Content.ReadFromJsonAsync<T>(JsonOptions, cancellationToken);
+            // Validate known contracts independently of the extensible raw resource API.
+            var invalid = content switch
+            {
+                null => true,
+                MetricsResponseModels[] rows => rows.Any(row => row is null),
+                ExpandedMetricsResponseModel[] rows => rows.Any(row => row is null),
+                EventsSeriesResponseModel[] rows => rows.Any(row => row?.x is null || row.t is null),
+                PageViewsResponseModel series => series.pageviews is null || series.sessions is null ||
+                    series.pageviews.Any(row => row?.x is null) || series.sessions.Any(row => row?.x is null),
+                _ => false
+            };
+            if (invalid) throw new JsonException("Missing response data.");
             return new(response.StatusCode, "Success", content);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (OperationCanceledException) { return new(HttpStatusCode.GatewayTimeout, "Umami request timed out", default); }
         catch (HttpRequestException) { return new(HttpStatusCode.ServiceUnavailable, "Cannot connect to Umami", default); }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or FormatException or KeyNotFoundException)
-        { return new(HttpStatusCode.BadGateway, "Invalid response from Umami", default); }
+        {
+            logger.LogWarning("Unexpected Umami response for {ResponseType}", typeof(T).Name);
+            return new(HttpStatusCode.BadGateway, "Invalid response from Umami", default);
+        }
     }
 }

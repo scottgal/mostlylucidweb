@@ -4,9 +4,10 @@ Run from the repository root with Docker and the target .NET SDKs installed:
 
 ```sh
 scripts/test-umami-integration.sh
+UMAMI_TEST_VERSION=3.4.0 scripts/test-umami-integration.sh
 ```
 
-The script starts **Umami 3.4.0 and PostgreSQL 16**, waits for both, runs the suite
+The script starts **Umami 3.5.1 and PostgreSQL 16**, waits for both, runs the suite
 against real HTTP endpoints, then removes its containers, database volume and
 network. It binds only to `127.0.0.1:18086`, uses disposable credentials and reads
 no production settings. An occupied port causes startup to fail; it does not reuse
@@ -20,7 +21,7 @@ scripts/test-umami-integration.sh --framework net10.0 --configuration Release
 
 A machine with only the .NET 10 runtime can test the net8/net9 compiled targets
 using `DOTNET_ROLL_FORWARD=Major scripts/test-umami-integration.sh`. CI installs
-and runs the **native .NET 8, 9 and 10 runtimes**. TRX reports are written under
+and runs the **native .NET 8, 9, 10 and 11 runtimes**. TRX reports are written under
 `Umami.Net.Test/TestResults/integration/` and uploaded by CI.
 
 ## What is tested

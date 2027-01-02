@@ -1,8 +1,8 @@
 # Umami.Net
 
-**Version 1.1.0** · [Upgrade guide](https://github.com/scottgal/mostlylucidweb/blob/umamiv1.1.0/Umami.Net/MIGRATION.md) · [Release notes](https://github.com/scottgal/mostlylucidweb/blob/umamiv1.1.0/Umami.Net/RELEASE.md)
+**Version 1.2.0** · [Upgrade guide](https://github.com/scottgal/mostlylucidweb/blob/umamiv1.2.0/Umami.Net/MIGRATION.md) · [Release notes](https://github.com/scottgal/mostlylucidweb/blob/umamiv1.2.0/Umami.Net/RELEASE.md)
 
-A .NET 8, 9 and 10 client for [Umami Analytics](https://umami.is), reviewed against
+A .NET 8, 9, 10 and 11 client for [Umami Analytics](https://umami.is), tested against Umami 3.5.1 and
 [Umami 3.4.0](https://github.com/umami-software/umami/releases/tag/v3.4.0).
 
 The library sends page views, events, visitor identity and Web Vitals, and reads
@@ -12,7 +12,7 @@ credentials, and the current Umami Cloud Bearer API-key protocol.
 ## Install and register
 
 ```sh
-dotnet add package Umami.Net --version 1.1.0
+dotnet add package Umami.Net --version 1.2.0
 ```
 
 ```csharp
@@ -131,7 +131,22 @@ await sender.Track("checkout", new UmamiEventData { ["cartSize"] = 3 });
 await sender.Identify(distinctId: "customer-123");
 ```
 
-The in-memory queue holds up to 1,024 events. Enqueue operations wait when full,
+For a server-generated event with no visitor context, the SDK
+also provides a non-blocking queue operation.
+
+```csharp
+bool queued = sender.TryTrackServerEvent("markdown-read", "example.com", "/blog/demo",
+    "https://news.example");
+```
+
+Pass only the path and referring origin you intend to record. This call uses
+the SDK user agent and leaves out the visitor IP, cookies and browser details.
+Server events cannot measure unique readers. A false result means the queue
+was full or closing. A true result confirms admission to the local queue.
+The sender checks collector receipts separately and logs filtered or unrecognised
+responses even when HTTP succeeded.
+
+The in-memory queue holds up to 1,024 events. Other enqueue operations wait when full,
 providing backpressure instead of unbounded memory growth. Shutdown completes
 the writer and drains pending events until the host cancellation deadline, then
 cancels delivery. Process crashes can lose queued data; use a durable outbox if
@@ -252,11 +267,12 @@ a password fallback. Logs omit auth/cache tokens, payloads and query strings.
 
 ```sh
 dotnet test Umami.Net.Test/Umami.Net.Test.csproj
-scripts/test-umami-integration.sh # Spins up disposable Umami 3.4.0 + PostgreSQL; 51 real cases per target
+scripts/test-umami-integration.sh # Disposable Umami 3.5.1 and PostgreSQL
+UMAMI_TEST_VERSION=3.4.0 scripts/test-umami-integration.sh
 dotnet build Umami.Net/Umami.Net.csproj -c Release
 dotnet pack Umami.Net/Umami.Net.csproj -c Release --no-build -o /tmp/umami-pack
 ```
 
-The package targets net8.0, net9.0 and net10.0. Release tags use `umamiv*.*.*`;
+The package targets net8.0, net9.0, net10.0 and net11.0. Release tags use `umamiv*.*.*`;
 website `release-*` tags do not publish NuGet packages. See
 [review findings and verification](https://github.com/scottgal/mostlylucidweb/blob/main/Umami.Net/REVIEW.md) for the scope of the current update.

@@ -115,6 +115,44 @@ public class Umami34ContractTests
         Assert.Equal(HttpStatusCode.BadGateway, (await state.Service.GetActiveUsers()).Status);
     }
 
+    [Theory]
+    [InlineData("null")]
+    [InlineData("{}")]
+    [InlineData("""{"count":42}""")]
+    public async Task UnknownCountShapeCannotMasqueradeAsZero(string json)
+    {
+        var state = Create((_, _) => Task.FromResult(Json(json)));
+        using var client = state.Client;
+        Assert.Equal(HttpStatusCode.BadGateway, (await state.Service.GetActiveUsers()).Status);
+        Assert.Equal(HttpStatusCode.BadGateway, (await state.Service.GetStats(Range())).Status);
+        Assert.Equal(HttpStatusCode.BadGateway, (await state.Service.GetPageViews(DateTime.UtcNow.AddDays(-1), DateTime.UtcNow)).Status);
+    }
+
+    [Theory]
+    [InlineData("""{"x":0}""")]
+    [InlineData("""{"visitors":0,"newField":true}""")]
+    public async Task ActiveCountsAcceptLegacyAndAdditionalFields(string json)
+    {
+        var state = Create((_, _) => Task.FromResult(Json(json)));
+        using var client = state.Client;
+        var result = await state.Service.GetActiveUsers();
+        Assert.Equal(HttpStatusCode.OK, result.Status);
+        Assert.Equal(0, result.Data!.ActiveUsers);
+    }
+
+    [Theory]
+    [InlineData("""[{"label":"/blog","count":13}]""")]
+    [InlineData("""[{"x":"/blog"}]""")]
+    [InlineData("[null]")]
+    public async Task UnknownMetricsCannotMasqueradeAsZero(string json)
+    {
+        var state = Create((_, _) => Task.FromResult(Json(json)));
+        using var client = state.Client;
+        var request = new MetricsRequest { StartAtDate = DateTime.UtcNow.AddDays(-1), EndAtDate = DateTime.UtcNow, Type = MetricType.referrer };
+        Assert.Equal(HttpStatusCode.BadGateway, (await state.Service.GetMetrics(request)).Status);
+        Assert.Equal(HttpStatusCode.BadGateway, (await state.Service.GetEventsSeries(request.StartAtDate, request.EndAtDate)).Status);
+    }
+
     [Fact]
     public async Task CancellationReachesTheTransport()
     {

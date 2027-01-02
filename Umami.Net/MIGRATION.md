@@ -1,3 +1,13 @@
+# Upgrading to Umami.Net 1.2.0
+
+```sh
+dotnet add package Umami.Net --version 1.2.0
+```
+
+Existing callers can keep their target framework. The package now includes a native .NET 11 build. Use the .NET 11 SDK to pack from source. The repository pins .NET 10 for the website, so the SDK release workflow selects .NET 11 in its own checkout.
+
+Check the response status before reading analytics. Missing required values now produce BadGateway instead of plausible zero counts. Unknown additional fields remain valid. For background events, a successful TryTrackServerEvent call confirms queue admission only. Check the sender logs for collector rejections.
+
 # Upgrading to Umami.Net 1.1.0
 
 ```sh

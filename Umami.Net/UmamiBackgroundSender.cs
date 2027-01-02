@@ -47,7 +47,7 @@ public class UmamiBackgroundSender(IServiceScopeFactory scopeFactory, ILogger<Um
         sendPayload.Url = url;
         sendPayload.Title = title;
         await _channel.Writer.WriteAsync(new SendBackgroundPayload("event", sendPayload));
-        logger.LogInformation("Umami pageview event sent");
+        logger.LogInformation("Umami pageview event queued");
     }
 
     public async Task Identify(string? email = null, string? username = null,
@@ -112,9 +112,25 @@ public class UmamiBackgroundSender(IServiceScopeFactory scopeFactory, ILogger<Um
         payload.UseDefaultUserAgent |= useDefaultUserAgent;
         var sendPayload = payloadService.PopulateFromPayload(payload, eventData);
         await _channel.Writer.WriteAsync(new SendBackgroundPayload(eventType, sendPayload));
-        logger.LogInformation("Umami background event sent");
+        logger.LogInformation("Umami background event queued");
     }
 
+
+    /// <summary>
+    /// Queue a server event without copying anything from the current visitor's request.
+    /// The background client fills in the configured website ID outside the request scope.
+    /// Returns false when the queue is full or shutting down.
+    /// </summary>
+    public bool TryTrackServerEvent(string name, string hostname, string path, string? referrer = null) =>
+        _channel.Writer.TryWrite(new SendBackgroundPayload("event", new UmamiPayload
+        {
+            Name = name,
+            Hostname = hostname,
+            Url = path,
+            Referrer = referrer,
+            ServerEvent = true,
+            UserAgent = PayloadService.DefaultUserAgent
+        }));
 
     private async Task SendRequest(CancellationToken token)
     {
@@ -129,13 +145,30 @@ public class UmamiBackgroundSender(IServiceScopeFactory scopeFactory, ILogger<Um
                 // Send the event via the client
                 using var response = await client.SendAsync(payload.Payload, type: payload.EventType, cancellationToken: token);
 
-                if (response.IsSuccessStatusCode) logger.LogDebug("Umami background event delivered: {EventType}", payload.EventType);
-                else logger.LogWarning("Umami background delivery failed: {StatusCode}", response.StatusCode);
+                if (!response.IsSuccessStatusCode)
+                {
+                    logger.LogWarning("Umami background delivery failed with {StatusCode}", response.StatusCode);
+                    continue;
+                }
+
+                // The collector returns HTTP 200 for a filtered event as well.
+                var receipt = await client.DecodeResponse(response);
+                if (receipt?.Status == UmamiDataResponse.ResponseStatus.Success)
+                    logger.LogDebug("Umami acknowledged {EventType}", payload.EventType);
+                else if (receipt?.Status == UmamiDataResponse.ResponseStatus.BotDetected)
+                    logger.LogWarning("Umami filtered {EventType} as bot traffic", payload.EventType);
+                else
+                    logger.LogWarning("Unrecognised Umami acknowledgement for {EventType}", payload.EventType);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
                 logger.LogWarning("Umami background delivery canceled.");
                 return; // Exit the loop on cancellation
+            }
+            catch (OperationCanceledException)
+            {
+                // HttpClient timeouts must not permanently stop the only queue reader.
+                logger.LogWarning("Umami background request timed out");
             }
             catch (Exception ex)
             {
